@@ -1,0 +1,57 @@
+{
+  "width": 960,
+  "height": 600,
+  "fps": 60,
+  "frame_budget": 0.85,
+  "sample": "data/demo.wav",
+  "output_dir": "output",
+  "tempo_ref_bpm": 120,
+  "defaults": {
+    "mode": "julia",
+    "preset": "Rostlina",
+    "depth": 5,
+    "colormap": "inferno",
+    "sensitivity": 1.0,
+    "dynamics": 1.0,
+    "zoom": 1.0,
+    "speed": 1.0,
+    "auto_speed": true,
+    "tempo_double": false,
+    "iterations": 80,
+    "trail": 0.6,
+    "sway": 3.0,
+    "volume": 0.8,
+    "latency": 0.0,
+    "eq_bass": 0,
+    "eq_mid": 0,
+    "eq_high": 0,
+    "meters": true
+  },
+  "lsystems": {
+    "Rostlina": {
+      "axiom": "X",
+      "rules": {"X": "F+[[X]-X]-F[-FX]+X", "F": "FF"},
+      "angle": 25, "depth": 5, "max_depth": 6
+    },
+    "Keř": {
+      "axiom": "F",
+      "rules": {"F": "FF+[+F-F-F]-[-F+F+F]"},
+      "angle": 22.5, "depth": 4, "max_depth": 4
+    },
+    "Kochova vločka": {
+      "axiom": "F++F++F",
+      "rules": {"F": "F-F++F-F"},
+      "angle": 60, "depth": 4, "max_depth": 6
+    },
+    "Dračí křivka": {
+      "axiom": "FX",
+      "rules": {"X": "X+YF+", "Y": "-FX-Y"},
+      "angle": 90, "depth": 12, "max_depth": 13
+    },
+    "Sierpińského trojúhelník": {
+      "axiom": "F-G-G",
+      "rules": {"F": "F-G+F+G-F", "G": "GG"},
+      "angle": 120, "depth": 6, "max_depth": 8
+    }
+  }
+}

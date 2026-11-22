@@ -1,0 +1,206 @@
+{
+  "config/default.json": {
+    "mtime": 1792621055.0424132,
+    "seen": 1792654323.820788,
+    "ast_hash": "71f31aa750f2774ad6ed975a3b19bf10",
+    "semantic_hash": "71f31aa750f2774ad6ed975a3b19bf10"
+  },
+  "main.py": {
+    "mtime": 1792589437.9787803,
+    "seen": 1792654323.82079,
+    "ast_hash": "e51ab6729ea5b79c44c27f02b93afb9a",
+    "semantic_hash": "e51ab6729ea5b79c44c27f02b93afb9a"
+  },
+  "src/audio.py": {
+    "mtime": 1792664246.1727345,
+    "seen": 1794254780.597613,
+    "ast_hash": "d22d2c6094e652ff84502bb6f8f926e7",
+    "semantic_hash": "d22d2c6094e652ff84502bb6f8f926e7"
+  },
+  "src/generators.py": {
+    "mtime": 1792665646.2557592,
+    "seen": 1794254780.597615,
+    "ast_hash": "18a6c8cb57b0ed0547b7e89bc7de3813",
+    "semantic_hash": "18a6c8cb57b0ed0547b7e89bc7de3813"
+  },
+  "src/visualizer.py": {
+    "mtime": 1792665803.3162062,
+    "seen": 1794254780.597617,
+    "ast_hash": "c87aa1f7e76a31ef4104c09891a78290",
+    "semantic_hash": "c87aa1f7e76a31ef4104c09891a78290"
+  },
+  "tools/make_demo_sample.py": {
+    "mtime": 1794256146.809385,
+    "seen": 1794256361.9575229,
+    "ast_hash": "08b0ed6a48735156afd14dc66134b6a4",
+    "semantic_hash": "08b0ed6a48735156afd14dc66134b6a4"
+  },
+  "README.txt": {
+    "mtime": 1794256190.4317796,
+    "seen": 1794256361.957524,
+    "ast_hash": "ae26523e4e827fd6687a5e103f31d413",
+    "semantic_hash": "ae26523e4e827fd6687a5e103f31d413"
+  },
+  "requirements.txt": {
+    "mtime": 1791211350.0,
+    "seen": 1791460502.918164,
+    "ast_hash": "f57c7b7302387aa3b91fd01db5d79671",
+    "semantic_hash": "f57c7b7302387aa3b91fd01db5d79671"
+  },
+  "docs/zprava.pdf": {
+    "mtime": 1792665913.6977181,
+    "seen": 1794254780.597622,
+    "ast_hash": "22351ba1c6d6dcd867a616d22698c9ab",
+    "semantic_hash": "22351ba1c6d6dcd867a616d22698c9ab"
+  },
+  "docs/screenshot_julia.png": {
+    "mtime": 1791211238.0,
+    "seen": 1791460502.918165,
+    "ast_hash": "9f9b1fbfc740717a92786fdc8f631030",
+    "semantic_hash": "9f9b1fbfc740717a92786fdc8f631030"
+  },
+  "docs/screenshot_lsystem.png": {
+    "mtime": 1791211310.0,
+    "seen": 1791460502.918165,
+    "ast_hash": "ceb5ca26c1cae868344e1c06145d2eff",
+    "semantic_hash": "ceb5ca26c1cae868344e1c06145d2eff"
+  },
+  "data/demo.wav": {
+    "mtime": 1794256100.832895,
+    "seen": 1794256361.957526,
+    "ast_hash": "4fccb7aaf538dac780ef5f31fcbf34be",
+    "semantic_hash": "4fccb7aaf538dac780ef5f31fcbf34be"
+  },
+  "docs/nahled_julia.mp4": {
+    "mtime": 1792590020.0175002,
+    "seen": 1792654323.820863,
+    "ast_hash": "f7413072bfe837d9bb65fa042578069e",
+    "semantic_hash": "f7413072bfe837d9bb65fa042578069e"
+  },
+  "docs/nahled_lsystem.mp4": {
+    "mtime": 1792590026.9383233,
+    "seen": 1792654323.820863,
+    "ast_hash": "57391110807c51ff484730fdb1bbd16e",
+    "semantic_hash": "57391110807c51ff484730fdb1bbd16e"
+  },
+  "JAK_TO_FUNGUJE.md": {
+    "mtime": 1794256200.4642975,
+    "seen": 1794256361.957524,
+    "ast_hash": "6e660d2ef70cb640fc8fd94ea3cc6132",
+    "semantic_hash": "6e660d2ef70cb640fc8fd94ea3cc6132"
+  },
+  "graphify-out/memory/query_20261020_161511_140de21d_co_spojuje_numpy_2_5_3__opencv_python_5_0_0_93_a_p.md": {
+    "mtime": 1792512911.496977,
+    "seen": 1792513075.249949,
+    "ast_hash": "901e12edf9ccb10d630ba5ba2d2161b2",
+    "semantic_hash": "901e12edf9ccb10d630ba5ba2d2161b2"
+  },
+  "graphify-out/memory/query_20261020_161511_1bab16ec_pro\u010d_zvukograf___jak_cel\u00e1_aplikace_funguje_spojuje.md": {
+    "mtime": 1792512911.3134298,
+    "seen": 1792513075.24995,
+    "ast_hash": "c5cb6655ebd17e236a2437319f5b7fe0",
+    "semantic_hash": "c5cb6655ebd17e236a2437319f5b7fe0"
+  },
+  "graphify-out/memory/query_20261020_161511_27858839_jak\u00fd_p\u0159esn\u011b_je_vztah_mezi_demo_sample__24_s__120_b.md": {
+    "mtime": 1792512911.2517388,
+    "seen": 1792513075.24995,
+    "ast_hash": "8a0172475ea9ae3bbd9a3478c6ea0ffb",
+    "semantic_hash": "8a0172475ea9ae3bbd9a3478c6ea0ffb"
+  },
+  "graphify-out/memory/query_20261020_161511_53831e7a_sed\u00ed_9_odvozen\u00fdch_vztah\u016f_kolem_visualizer.md": {
+    "mtime": 1792512911.435992,
+    "seen": 1792513075.249951,
+    "ast_hash": "3b3398e5721e1271e96774c1b914eb32",
+    "semantic_hash": "3b3398e5721e1271e96774c1b914eb32"
+  },
+  "graphify-out/memory/query_20261020_161511_89449bea_kter\u00e9_tvrzen\u00ed_v_dokumentaci_u\u017e_neodpov\u00edd\u00e1_k\u00f3du.md": {
+    "mtime": 1792512911.5597618,
+    "seen": 1792513075.249952,
+    "ast_hash": "268e53959d1e1f7a0cd80e1d5949922c",
+    "semantic_hash": "268e53959d1e1f7a0cd80e1d5949922c"
+  },
+  "docs/zprava.html": {
+    "mtime": 1794256190.4337656,
+    "seen": 1794256361.957525,
+    "ast_hash": "b6916e18d009e025741df635f81ff7b6",
+    "semantic_hash": "b6916e18d009e025741df635f81ff7b6"
+  },
+  "output/zaznam_20261020_224810.mp4": {
+    "mtime": 1792529309.4550455,
+    "seen": 1792541910.864507,
+    "ast_hash": "5203d09ebcee52cdbe8a1c08ec5963c0",
+    "semantic_hash": "5203d09ebcee52cdbe8a1c08ec5963c0"
+  },
+  "output/zaznam_20261021_000726.mp4": {
+    "mtime": 1792534054.363923,
+    "seen": 1792541910.864508,
+    "ast_hash": "571cfb03b1c43837631930c4d508df33",
+    "semantic_hash": "571cfb03b1c43837631930c4d508df33"
+  },
+  "src/fractal.py": {
+    "mtime": 1792665646.2548628,
+    "seen": 1794254780.597615,
+    "ast_hash": "ef9a95edd98f4fa21c108a05e9215de3",
+    "semantic_hash": "ef9a95edd98f4fa21c108a05e9215de3"
+  },
+  "src/gui.py": {
+    "mtime": 1792665749.9084086,
+    "seen": 1794254780.5976162,
+    "ast_hash": "db9149ca807c28f2af74c63224e93cc3",
+    "semantic_hash": "db9149ca807c28f2af74c63224e93cc3"
+  },
+  "tools/calibrate_julia.py": {
+    "mtime": 1792588936.9066606,
+    "seen": 1792654323.820794,
+    "ast_hash": "722d7519a6c27502322ddf578c776751",
+    "semantic_hash": "722d7519a6c27502322ddf578c776751"
+  },
+  "graphify-out/memory/query_20261021_001956_080632bc_should_navrhova_rozhodnuti_vizualizace_be_split_in.md": {
+    "mtime": 1792541996.4952161,
+    "seen": 1792654323.820797,
+    "ast_hash": "460804eb9f1a0c337c39ca005a367fad",
+    "semantic_hash": "460804eb9f1a0c337c39ca005a367fad"
+  },
+  "graphify-out/memory/query_20261021_001956_33afa003_are_the_2_inferred_relationships_involving_visuali.md": {
+    "mtime": 1792541996.6155293,
+    "seen": 1792654323.8207989,
+    "ast_hash": "9ea576a5ebd6935a3121257c1788f1ce",
+    "semantic_hash": "9ea576a5ebd6935a3121257c1788f1ce"
+  },
+  "graphify-out/memory/query_20261021_001956_701a4c6b_what_connects_wxpython_4_3_1__built_in_module_self.md": {
+    "mtime": 1792541996.4354815,
+    "seen": 1792654323.8207989,
+    "ast_hash": "4aabdcecf20968b7827a93c386fb9a9c",
+    "semantic_hash": "4aabdcecf20968b7827a93c386fb9a9c"
+  },
+  "graphify-out/memory/query_20261021_001956_b40cc631_what_is_the_exact_relationship_between_playback_po.md": {
+    "mtime": 1792541996.2546306,
+    "seen": 1792654323.8208,
+    "ast_hash": "a92566ae323cf3360cd3842f7b588bf9",
+    "semantic_hash": "a92566ae323cf3360cd3842f7b588bf9"
+  },
+  "graphify-out/memory/query_20261021_001956_d84fa0f5_why_does_jak_to_funguje_md_connect_navrhova_rozhod.md": {
+    "mtime": 1792541996.3162084,
+    "seen": 1792654323.8208,
+    "ast_hash": "b424df89f56d6ba5bdbc51ffe071f564",
+    "semantic_hash": "b424df89f56d6ba5bdbc51ffe071f564"
+  },
+  "config/demo.json": {
+    "mtime": 1794255960.0342288,
+    "seen": 1794256361.957516,
+    "ast_hash": "c53e531bf1d0af0dfcf3aceaf36762e5",
+    "semantic_hash": "c53e531bf1d0af0dfcf3aceaf36762e5"
+  },
+  "config/demo_140bpm.json": {
+    "mtime": 1794255986.042245,
+    "seen": 1794256361.9575171,
+    "ast_hash": "6fe31e4bdfeb73f049a365456e631011",
+    "semantic_hash": "6fe31e4bdfeb73f049a365456e631011"
+  },
+  "output/demo_140bpm.wav": {
+    "mtime": 1794256101.6487668,
+    "seen": 1794256361.957527,
+    "ast_hash": "e7a01aa79bcf3eb253a1c0565cdd9eeb",
+    "semantic_hash": "e7a01aa79bcf3eb253a1c0565cdd9eeb"
+  }
+}

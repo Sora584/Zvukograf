@@ -1,0 +1,54 @@
+{
+  "output": "data/demo.wav",
+  "sample_rate": 44100,
+  "bpm": 120,
+  "beats_per_bar": 4,
+  "steps_per_beat": 4,
+
+  "sections": [
+    {"name": "intro", "bars": 4, "play": ["kick", "bass", "pad"]},
+    {"name": "calm", "bars": 2, "play": ["pad"]},
+    {"name": "build-up", "bars": 6, "play": ["kick", "bass", "pad", "hihat"]}
+  ],
+
+  "tracks": {
+    "kick": {
+      "pattern": "x...x...x...x...",
+      "source": {
+        "class": "Sine",
+        "freq": {"class": "TrigEnv", "input": "@trig", "dur": 0.08, "mul": 110, "add": 45,
+                 "table": {"class": "ExpTable", "list": [[0, 1], [8191, 0]], "exp": 6}},
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.4, "mul": 0.7,
+                "table": {"class": "CosTable", "list": [[0, 0], [60, 1], [8191, 0]]}}
+      },
+      "chain": [{"class": "Disto", "drive": 0.4, "slope": 0.8}]
+    },
+    "hihat": {
+      "pattern": "x.x.x.x.x.x.x.x.",
+      "source": {
+        "class": "Noise",
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.06, "mul": 0.18,
+                "table": {"class": "ExpTable", "list": [[0, 1], [8191, 0]], "exp": 4}}
+      },
+      "chain": [{"class": "ButHP", "freq": 7000}]
+    },
+    "bass": {
+      "pattern": "x...x...x...x...",
+      "notes": ["A1", "A1", "F1", "G1"],
+      "source": {"class": "SuperSaw", "freq": "@note", "detune": 0.3, "mul": 0.25},
+      "chain": [{"class": "MoogLP", "freq": 600, "res": 0.3}]
+    },
+    "pad": {
+      "source": {"class": "SuperSaw", "freq": ["A3", "C4", "E4"], "detune": 0.5, "mul": 0.08},
+      "chain": [
+        {"class": "MoogLP", "res": 0.2,
+         "freq": {"class": "Sine", "freq": 0.08, "mul": 1500, "add": 1800}}
+      ]
+    }
+  },
+
+  "master": {
+    "chain": [{"class": "Compress", "thresh": -12, "ratio": 3}],
+    "volume": 0.9
+  }
+}

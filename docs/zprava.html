@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Zvukograf – závěrečná zpráva</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
+  :root { --ink: #1d1d1f; --muted: #6e6e73; --rule: #c96a3d; --line: #d9d4cf; --head: #f6efe8; --code: #f2f1ef; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink);
+         font-size: 10.6pt; line-height: 1.55; margin: 0; background: #fff; text-align: justify; hyphens: auto; }
+  h1 { font-size: 24pt; margin: 0 0 4pt; letter-spacing: -0.3pt; }
+  .sub { color: var(--muted); font-size: 10.6pt; margin: 0 0 14pt; line-height: 1.5; text-align: left; }
+  h2 { font-size: 14pt; margin: 18pt 0 8pt; padding-bottom: 4pt; border-bottom: 1.2pt solid var(--rule); page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; page-break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  code { font-family: Menlo, "SF Mono", monospace; font-size: 8.8pt; background: var(--code); padding: 0.5pt 3pt; border-radius: 2.5pt; }
+  pre { font-family: Menlo, "SF Mono", monospace; font-size: 8.6pt; background: var(--code); padding: 8pt 10pt; border-radius: 3pt;
+        line-height: 1.5; margin: 6pt 0 9pt; white-space: pre; text-align: left; page-break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.45; margin: 6pt 0 9pt; text-align: left; }
+  th, td { border: 0.6pt solid var(--line); padding: 4pt 6pt; vertical-align: top; }
+  th { background: var(--head); font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  figure { margin: 8pt 0 10pt; page-break-inside: avoid; }
+  figcaption { color: var(--muted); font-size: 8.6pt; text-align: center; margin-top: 4pt; line-height: 1.45; }
+  .shots { display: flex; gap: 10pt; width: 84%; margin-left: auto !important; margin-right: auto !important; page-break-inside: avoid; margin: 4pt 0 6pt; }
+  .shots figure { flex: 1; margin: 0; }
+  .shots img { width: 100%; display: block; border-radius: 2pt; }
+  .k { font-weight: 600; }
+  svg text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<h1>Zvukograf</h1>
+<p class="sub">Procedurální generování grafiky (fraktály, L-systémy) na základě zvukového samplu a vstupů uživatele<br>
+Semestrální práce z předmětu Multimédia · Python 3.13, pyo, numpy, OpenCV, wxPython<br>
+Autoři: ‹Jméno Příjmení›, ‹Jméno Příjmení›</p>
+
+<h2>1. Záměr a inspirace</h2>
+<p>Cílem bylo vytvořit aplikaci, která ze zvukového samplu „vypěstuje“ obraz. Zvuk se přehrává přes vlastní
+ekvalizér a současně se z něj počítají příznaky (hlasitost, energie basů, středů a výšek, spektrální těžiště, údery,
+dynamika skladby a tempo). Ty v reálném čase mění parametry dvou klasických procedurálních generátorů: fraktálu
+<b>Juliovy množiny</b> a <b>L-systémů</b> (rostliny, Kochova vločka, dračí křivka, Sierpińského trojúhelník).
+Uživatel vzhled průběžně ovlivňuje posuvníky, myší přímo v obraze a ekvalizérem, který mění zvuk i obraz zároveň.</p>
+<p><b>Inspirace:</b> hudební vizualizéry typu MilkDrop / projectM (efekt „stop“ – předchozí snímek se pootočí,
+přiblíží a ztlumí, takže obraz za hudbou „teče“), kniha P. Prusinkiewicze a A. Lindenmayera <i>The Algorithmic
+Beauty of Plants</i> (1990), ze které pocházejí použité gramatiky rostlin, a animace Juliových množin s plynule se
+pohybujícím parametrem <i>c</i>. Ze cvičení vychází syntéza demo samplu (kopák z obálek <code>TrigEnv</code>)
+a kombinace pyo + wxPython + OpenCV.</p>
+
+<h2>2. Teoretický návrh</h2>
+<figure>
+<svg viewBox="0 0 760 252" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a5cc7"/></marker>
+  </defs>
+  <rect x="8" y="34" width="118" height="50" rx="6" fill="#fcebe6" stroke="#d9826a"/>
+  <text x="67" y="55" text-anchor="middle" font-size="11.5" font-weight="600">Zvukový sample</text>
+  <text x="67" y="72" text-anchor="middle" font-size="10.5">wav / mp3 / aif …</text>
+  <rect x="160" y="4" width="186" height="50" rx="6" fill="#e9eefb" stroke="#7d93d6"/>
+  <text x="253" y="23" text-anchor="middle" font-size="11.5" font-weight="600">pyo přehrávání + ekvalizér</text>
+  <text x="253" y="40" text-anchor="middle" font-size="10.5">Phasor → Pointer → crossover LR4</text>
+  <rect x="160" y="68" width="186" height="86" rx="6" fill="#e9eefb" stroke="#7d93d6"/>
+  <text x="253" y="86" text-anchor="middle" font-size="11.5" font-weight="600">Analýza (numpy)</text>
+  <text x="253" y="102" text-anchor="middle" font-size="10.5">STFT 2048, krok = sr / fps</text>
+  <text x="253" y="116" text-anchor="middle" font-size="10.5">rms, bass, mid, high, centroid,</text>
+  <text x="253" y="130" text-anchor="middle" font-size="10.5">onset, energy + tempo</text>
+  <text x="253" y="144" text-anchor="middle" font-size="10.5">× zisky EQ (apply_eq)</text>
+  <rect x="8" y="172" width="118" height="70" rx="6" fill="#eaf5e6" stroke="#7fb26e"/>
+  <text x="67" y="194" text-anchor="middle" font-size="11.5" font-weight="600">Uživatel</text>
+  <text x="67" y="210" text-anchor="middle" font-size="10.5">posuvníky, EQ, myš,</text>
+  <text x="67" y="224" text-anchor="middle" font-size="10.5">klávesy, config.json</text>
+  <rect x="384" y="56" width="168" height="186" rx="6" fill="#f9f1e3" stroke="#cfa868"/>
+  <text x="468" y="76" text-anchor="middle" font-size="11.5" font-weight="600">Visualizer</text>
+  <text x="468" y="93" text-anchor="middle" font-size="10.5">energie, záblesk, stopy</text>
+  <text x="468" y="107" text-anchor="middle" font-size="10.5">adaptivní kvalita</text>
+  <text x="468" y="121" text-anchor="middle" font-size="10.5">(vlákno vykreslování)</text>
+  <line x1="398" y1="134" x2="538" y2="134" stroke="#cfa868"/>
+  <text x="468" y="153" text-anchor="middle" font-size="10.5">JuliaScene</text>
+  <text x="468" y="167" text-anchor="middle" font-size="10.5">z ← z² + c</text>
+  <text x="468" y="192" text-anchor="middle" font-size="10.5">LSystemScene</text>
+  <text x="468" y="206" text-anchor="middle" font-size="10.5">přepis + želva</text>
+  <rect x="588" y="56" width="150" height="50" rx="6" fill="#f3ecfb" stroke="#a785d6"/>
+  <text x="663" y="76" text-anchor="middle" font-size="11.5" font-weight="600">Efekt stop</text>
+  <text x="663" y="93" text-anchor="middle" font-size="10.5">warpAffine + max</text>
+  <rect x="572" y="140" width="182" height="64" rx="6" fill="#f1f1f1" stroke="#9a9a9a"/>
+  <text x="663" y="159" text-anchor="middle" font-size="11.5" font-weight="600">Výstup</text>
+  <text x="663" y="175" text-anchor="middle" font-size="10.5">okno wxPython (60 fps)</text>
+  <text x="663" y="189" text-anchor="middle" font-size="10.5">PNG, MP4, --render</text>
+  <path d="M126,52 L158,32" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M126,66 L158,100" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M346,108 L382,108" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M126,207 L382,207" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M552,80 L586,80" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M663,106 L663,138" stroke="#444" fill="none" marker-end="url(#a)"/>
+  <path d="M346,29 L748,29" stroke="#444" stroke-dasharray="5 4" fill="none" marker-end="url(#a)"/>
+  <text x="748" y="22" text-anchor="end" font-size="10" fill="#555">reproduktory</text>
+  <path d="M346,44 L366,44 L366,172 L382,172" stroke="#3b5bdb" stroke-dasharray="5 4" fill="none" marker-end="url(#b)"/>
+  <text x="358" y="167" text-anchor="end" font-size="10" fill="#3b5bdb">pozice přehrávání t</text>
+  <text x="358" y="180" text-anchor="end" font-size="10" fill="#3b5bdb">(z audio vlákna)</text>
+  <path d="M620,106 C610,128 584,132 554,124" stroke="#8a5cc7" stroke-dasharray="4 3" fill="none" marker-end="url(#c)"/>
+</svg>
+<figcaption>Obr. 1 – Schéma aplikace: zvuk se přehrává přes ekvalizér a předem analyzuje; Visualizer pro každý snímek
+kombinuje příznaky v aktuální pozici přehrávání (čtené z audio vlákna, upravené zisky EQ) s parametry uživatele a předává
+je scéně; čárkovaně fialově zpětná vazba předchozího snímku.</figcaption>
+</figure>
+
+<h3>2.1 Analýza zvuku</h3>
+<p>Po načtení se sample převede na mono a rozdělí na rámce s krokem <i>sr / fps</i> (jeden rámec = jeden snímek),
+Hannovo okno 2048 vzorků je centrované na čas snímku a spektrum se počítá po blocích 1024 rámců (dlouhá skladba nezabere
+gigabajty paměti). Z |FFT| vzniká <b>rms</b> (hlasitost), průměrná energie pásem <b>bass</b> 20–250 Hz, <b>mid</b>
+250–4000 Hz, <b>high</b> 4–16 kHz a <b>centroid</b> Σ f·|X(f)| / Σ |X(f)| (jas zvuku). Údery hledá <b>spektrální tok</b>
+logaritmovaného spektra log(1 + k·|X|) (součet kladných změn mezi rámci; logaritmus nedá tichým úderům zaniknout,
+mírná komprese k = 20/N je nezpožďuje): úder je lokální maximum toku v okolí ±60 ms, které o 0,12 převyšuje klouzavý
+průměr za 0,5 s. Síla úderu se měří vůči mediánu posledních ~8 úderů a obálka <b>onset</b> na ni skočí a klesá
+s τ = 0,2 s. Příznaky se normují podle 95. percentilu a vyhladí jednopólovým filtrem s časovou konstantou v sekundách
+(stejná odezva při libovolném fps). <b>energy</b> je pomalá dynamika: rms vyhlazené dopředu i pozpátku (τ = 0,7 s,
+skladba je známá celá, takže křivka nezaostává), v dB vůči mediánu skladby (= 0,5), dělené rozsahem 5.–95. percentilu,
+nejméně však 20 dB – skladba bez gradací zůstane klidná.</p>
+<p><b>Tempo</b>: autokorelace jemné obálky nástupů (krok ≈ 11 ms, 60–250 BPM, log-normální váha kolem 120 BPM,
+parabolická interpolace) dá přesnou periodu, ale nerozliší polovinu od dvojnásobku. Oktávu proto určí medián
+rozestupů silných úderů v pásmu basy (kopáky; hi-haty v něm nejsou) – na 9 testovacích skladbách vyšlo správně demo
+120, psytrance 174 i uptempo 200 BPM. Analýza proběhne jednou při načtení, za běhu se jen indexuje podle pozice
+přehrávání: obraz je synchronní se zvukem a stejný kód slouží i pro offline render.</p>
+
+<h3>2.2 Ekvalizér – operace nad zvukovým signálem</h3>
+<p>Přehrávaná skladba prochází trojpásmovým <b>crossoverem Linkwitz-Riley 4. řádu</b> (dva Butterworthovy biquady
+<code>Biquadx</code>, Q = 0,707) v 250 Hz a 4 kHz – přesně pásma analýzy. Každé pásmo má zisk −24 (vypnuto) až
++12 dB a pásma se sečtou. Součet LR dolní a horní propusti je všepropustný filtr, proto basa projde ještě stejným
+dělením ve 4 kHz: všechna pásma mají stejný fázový posun a při 0 dB je odezva rovná (změřeno: odchylka &lt; 0,5 dB
+v 40 Hz–16 kHz, vypnutá basa &lt; −30 dB). Aby obraz odpovídal tomu, co je slyšet, příznaky bass/mid/high se
+násobí zisky svých pásem (s měkkým omezením místo ořezu, aby se projevilo i zesílení silného pásma) a rms a onset celkovým ziskem <span style="white-space:nowrap">√(Σ podíl<sub>i</sub>·g<sub>i</sub>²)</span> podle podílů výkonu pásem
+ve skladbě – ztlumené basy zmizí ze zvuku i z obrazu.</p>
+
+<h3>2.3 Juliova množina</h3>
+<p>Pro každý pixel <i>z₀</i> se iteruje <i>z<sub>n+1</sub> = z<sub>n</sub>² + c</i>, dokud |z| &gt; 2 nebo se
+nedosáhne maxima iterací. Barva je dána hladkým počtem iterací <i>n + 1 − log₂(log|z|)</i> přes paletu OpenCV
+s lineární interpolací mezi jejími 256 barvami (bez schodů v přechodech); vnitřek má barvu okraje ztmavenou podle
+nejmenšího |z| na dráze (orbit trap). Paleta se posouvá „tam a zpět“, protože palety OpenCV nejsou cyklické.
+Parametr <i>c</i> obíhá po okraji hlavní kardioidy Mandelbrotovy množiny, <i>c = μ/2 − μ²/4</i>, <i>μ = r·e<sup>iθ</sup></i>:
+tam je množina souvislá nebo těsně za hranicí, a proto vždy členitá. Výpočet je vektorizovaný v numpy, díky
+středové souměrnosti se počítá jen horní polovina obrazu, rozdělená mezi 4 procesy. Pro |μ| &lt; 1 má zobrazení
+přitahující pevný bod <i>z* = μ/2</i> a z <i>f(z) − z* = w(w + μ)</i>, <i>w = z − z*</i>, plyne, že bod v kruhu
+|w| &lt; 1 − |μ| už jistě neunikne – jeho výpočet se ukončí (bitově stejný výsledek, při 500 iteracích až 9× rychleji).
+Rozlišení výpočtu se řídí <b>adaptivně</b> dobou snímku (40–100 %), aby se držel rozpočet 60 fps; měřítko se pomalu
+přizpůsobuje, aby množina vyplnila 85 % obrazu (velikost se měří z malého náhledu v pevném měřítku, takže funguje i
+při přiblížení). Vzhled je v <i>r</i> silně nelineární (0,90–0,99 hladký blok, nad 1,0 dendrity, spirály, prach);
+tabulka <code>JULIA_R</code>, změřená na hladkém počtu iterací nezávisle na paletě, převádí „míru změny“ <i>u</i> na
+<i>r</i> tak, aby stejný krok dal stejnou změnu obrazu.</p>
+
+<h3>2.4 L-systémy</h3>
+<p>L-systém je paralelní přepisovací gramatika: axiom se <i>n</i>-krát přepíše podle pravidel (např. rostlina
+<code>X → F+[[X]-X]-F[-FX]+X</code>, <code>F → FF</code>). Řetězec interpretuje <b>želví grafika</b>
+(<code>F</code>/<code>G</code> krok s čarou, <code>f</code> bez čáry, <code>+</code>/<code>-</code> otočení o δ,
+<code>[</code>/<code>]</code> větvení). Úsečky se přizpůsobí plátnu a vykreslí s antialiasingem a gradientem podél
+pořadí kreslení (128 odstínů). Vítr vychyluje úhel úměrně hloubce větve; u předloh bez větví putuje podél křivky vlna
+kolmá na její směr.</p>
+
+<h3>2.5 Mapování zvuku na obraz</h3>
+<table>
+  <tr><th style="width:12%">Příznak</th><th style="width:50%">Juliova množina</th><th>L-systém</th></tr>
+  <tr><td>bass</td><td>tvar: u = 0,3 + 0,35·s·(bass − 0,6) měkce omezené tanh, r = JULIA_R(u); a „nádech“ měřítka ×(1 + 0,4·tanh(1,5·s·(bass − 0,5)))</td><td>pulz velikosti 0,95–1,05×</td></tr>
+  <tr><td>centroid</td><td>rychlost proměny tvaru: dθ/dt = rychlost·(0,25 + 0,6·s·centroid)</td><td>síla větru</td></tr>
+  <tr><td>mid</td><td>typ tvaru (posun θ) a otáčení roviny</td><td>úhel větvení δ ± 4°·s</td></tr>
+  <tr><td>rms</td><td>kontrast obarvení (hlasitě tenká zářící vlákna)</td><td>rychlost „růstu“</td></tr>
+  <tr><td>high</td><td>jemnost detailu (vrstevnice, tenčí vlákna) a tok barev</td><td>tok barevného gradientu</td></tr>
+  <tr><td colspan="3"><b>společné:</b> <b>onset</b> = jen záblesk (zesvětlení gammou, nejvýš jednou za 0,3 s, nad 150 BPM
+  slabší); <b>energy</b> = „náboj“: v gradaci rychlejší animace, plný jas, delší stopy a silnější záblesk (L-systém
+  i tlustší čáry a plnou hloubku rekurze, v tichu až o 4 úrovně menší), tiché pasáže ztmavnou a zpomalí. Každý příznak má v každé scéně jednu roli, aby se efekty nepřetahovaly.</td></tr>
+</table>
+<p>Konstanta <i>s</i> je <b>citlivost na zvuk</b>, vliv energie násobí <b>vliv dynamiky</b> <i>d</i>. Zvuk neurčuje
+fáze animace (θ, otočení, posun barev, vítr) přímo, ale jejich rychlost – fáze se integrují, takže skok ve spektru
+nezpůsobí skok tvaru. Ostatní hodnoty se vyhlazují filtrem nezávislým na fps: nástup převezmou téměř hned
+(τ = 0,02 s), pokles dobíhá s τ 0,06–0,4 s. Stopy se slučují maximem, u Julie jen mimo množinu (uvnitř by zůstávali
+„duchové“ starých okrajů), a při zvuku odplouvají ven úměrně energii; jejich parametry se přepočítávají podle délky snímku.</p>
+
+<h2>3. Popis řešení</h2>
+<p>Kód je rozdělen do modulů v <code>src/</code>. <code>audio.py</code> načítá formáty pyo (<code>SndTable</code> →
+numpy), počítá příznaky a tempo a obsahuje <code>Player</code>: <code>Phasor</code> řídí čtecí pozici,
+<code>Pointer</code> čte tabulku a za ním je ekvalizér; pozice se čte z audio vlákna, takže se obraz se zvukem
+nerozejde ani po mnoha opakováních smyčky. <code>fractal.py</code> (jen numpy) iteruje a obarvuje Juliovu množinu v pracovních
+procesech, <code>generators.py</code> obsahuje čisté funkce generátorů a postprocessingu nad numpy/OpenCV.
+<code>visualizer.py</code> má třídy <code>JuliaScene</code> a <code>LSystemScene</code> (vlastní stav, vyhlazování
+a pojmenované ladicí konstanty) a společný rámec <code>Visualizer</code> (energie, záblesk, jas, stopy, adaptivní
+kvalita). <code>gui.py</code> je okno wxPython: snímky počítá vlastní vlákno s absolutními termíny snímků (doba výpočtu
+se nesčítá) a hlavní vlákno je jen zobrazuje, takže ovládání reaguje plynule; kolečko myši zoomuje, tažení otáčí
+obrazem. <code>main.py</code> je
+rozcestník příkazové řádky a offline render (<code>--render</code>, pevný krok 1/fps, plná kvalita); na nejvyšší úrovni
+importuje jen standardní knihovnu, takže si pracovní procesy nenačítají pyo ani wx. Na macOS aplikace po připojení
+sluchátek sama přepne výstup.</p>
+<p>Konfigurace je v <code>config/default.json</code> (rozlišení, fps, rozpočet snímku, výchozí parametry,
+definice L-systémů – vlastní gramatika bez zásahu do kódu). Demo sample <code>data/demo.wav</code> syntetizuje
+<code>tools/make_demo_sample.py</code> offline serverem pyo (24 s, 120 BPM, klidná pasáž 8–12 s) podle
+popisu skladby v <code>config/demo.json</code>, kde jsou nástroje i efekty zapsané přímo objekty pyo
+(skript dodává jen sekvencer: rytmus, tóny, části) – demo lze upravit bez zásahu do kódu. Každý modul má
+vestavěnou kontrolu (<code>python src/&lt;modul&gt;.py</code>): detekce úderů, energie, tempo 100/140/200 BPM,
+rovná odezva ekvalizéru, shodný výsledek předčasného ukončení iterací, souměrnost Juliovy množiny, konvergence
+zarámování i při přiblížení, refrakterní doba záblesku.</p>
+
+<div class="shots">
+  <figure><img src="screenshot_julia.png" alt="Juliova množina">
+    <figcaption>Obr. 2 – Juliova množina (paleta inferno)</figcaption></figure>
+  <figure><img src="screenshot_lsystem.png" alt="L-systém Rostlina">
+    <figcaption>Obr. 3 – L-systém „Rostlina“ s efektem stop a větrem</figcaption></figure>
+</div>
+
+<h2>4. Návod na spuštění</h2>
+<p>Potřeba je Python 3.13 a knihovny ze cvičení (numpy, opencv-python, pyo, wxPython – verze v
+<code>requirements.txt</code>). V kořenovém adresáři balíčku:</p>
+<pre>python -m venv venv &amp;&amp; source venv/bin/activate      # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python main.py                                         # GUI s demo samplem
+python main.py --sample muj_zvuk.mp3                   # jiný sample
+python main.py --render video.mp4 --seconds 20 --mode lsystem --preset "Dračí křivka"</pre>
+<p>Parametry: <code>--config</code> konfigurační JSON, <code>--sample</code> zvukový soubor, <code>--render</code>
+výstupní MP4 (bez okna a zvukové stopy), <code>--seconds</code> délka, <code>--mode</code> <code>julia</code>/<code>lsystem</code>,
+<code>--preset</code> L-systém (sám zvolí <code>lsystem</code>). Snímky a záznamy se ukládají do <code>output/</code>.</p>
+
+<h2>5. Parametry a ovládání</h2>
+<table>
+  <tr><th style="width:27%">Prvek / klávesa</th><th style="width:15%">Rozsah</th><th>Význam</th></tr>
+  <tr><td>Načíst zvuk… · Přehrát/Pauza · <span class="k">mezerník</span></td><td>soubor</td><td>wav, mp3, aif, flac, ogg; chybný soubor přehrávání nepřeruší; v pauze se vizuál plynule zklidní</td></tr>
+  <tr><td>Generátor · <span class="k">1</span> / <span class="k">2</span> · Barevná paleta</td><td>8 palet</td><td>Juliova množina / L-systém; inferno, magma, plasma, twilight, ocean, turbo, hsv, jet</td></tr>
+  <tr><td>Citlivost na zvuk</td><td>0 – 3</td><td>násobí vliv všech zvukových příznaků (0 = jen čas)</td></tr>
+  <tr><td>Vliv dynamiky skladby</td><td>0 – 2</td><td>jak silně gradace/klid mění rychlost, jas, stopy, tloušťku čar a záblesk</td></tr>
+  <tr><td>Rychlost · Podle tempa · 2× tempo</td><td>0 – 3</td><td>rychlost všech pohybů; podle tempa = tempo / 120 BPM (u samplů &lt; 4 s se neurčuje), 2× pro výjimečný omyl odhadu</td></tr>
+  <tr><td>Zoom · <span class="k">kolečko myši</span></td><td>0,2 – 4</td><td>přiblížení fraktálu, resp. velikost L-systému</td></tr>
+  <tr><td><span class="k">Tažení myší</span> v obraze</td><td>–</td><td>otáčení obrazu kolem středu</td></tr>
+  <tr><td>Stopy (feedback)</td><td>0 – 0,95</td><td>kolik z předchozího snímku zůstane (0 = vypnuto)</td></tr>
+  <tr><td>Max. iterací</td><td>20 – 500</td><td>detail okraje Juliovy množiny (adaptivní kvalita drží fps)</td></tr>
+  <tr><td>Předloha · Max. hloubka rekurze</td><td>5 · 1 – max</td><td>Rostlina, Keř, Kochova vločka, Dračí křivka, Sierpiński; strop počtu přepisů, energie ubírá až 4 (max 4–13, řetězec ≤ 60 000 znaků)</td></tr>
+  <tr><td>Vítr</td><td>0 – 15°</td><td>výkyv větví / výška vlny podél křivky, moduluje ho jas zvuku</td></tr>
+  <tr><td>Ekvalizér: Basy, Středy, Výšky · Rovně</td><td>vyp., −23 – +12 dB</td><td>zisk pásem přehrávané skladby; působí i na obraz</td></tr>
+  <tr><td>Hlasitost · Zpoždění obrazu</td><td>0 – 1 · 0 – 400 ms</td><td>hlasitost; vyrovnání latence výstupu (Bluetooth sluchátka ~200 ms)</td></tr>
+  <tr><td>Ukazatele příznaků</td><td>ano/ne</td><td>sloupce příznaků v rohu</td></tr>
+  <tr><td>Uložit PNG · <span class="k">S</span> · Nahrávat · <span class="k">R</span></td><td>–</td><td>snímek / záznam MP4 (bez zvuku) do <code>output/</code></td></tr>
+  <tr><td>Výchozí nastavení · Panel <span class="k">H</span> · Časová stopa</td><td>–</td><td>vše zpět na konfiguraci; schová panel; pozice ve skladbě, kliknutím/tažením přetáčí</td></tr>
+</table>
+<p>Stavový řádek ukazuje sample, tempo, pozici, skutečné fps a kvalitu výpočtu. Vlastní L-systém se přidá do sekce
+<code>lsystems</code> v konfiguraci (<code>axiom</code>, <code>rules</code>, <code>angle</code>, <code>depth</code>,
+<code>max_depth</code>).</p>
+
+</body>
+</html>

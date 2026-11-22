@@ -1,0 +1,87 @@
+{
+  "output": "output/demo_140bpm.wav",
+  "bpm": 140,
+
+  "sections": [
+    {"name": "intro", "bars": 4, "play": ["pad", "bell"], "fade": "in"},
+    {"name": "beat", "bars": 8, "play": ["kick", "bass", "pad", "hihat", "clap"]},
+    {"name": "break", "bars": 2, "play": ["pad", "bell"]},
+    {"name": "drop", "bars": 8, "play": ["kick", "bass", "pad", "hihat", "clap", "bell"]},
+    {"name": "outro", "bars": 2, "play": ["pad", "bell"], "fade": "out"}
+  ],
+
+  "tracks": {
+    "kick": {
+      "pattern": "X...x...X...x...",
+      "source": {
+        "class": "Sine",
+        "freq": {"class": "TrigEnv", "input": "@trig", "dur": 0.06, "mul": 135, "add": 44,
+                 "table": {"class": "ExpTable", "list": [[0, 1], [8191, 0]], "exp": 6}},
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.3, "mul": 0.6,
+                "table": {"class": "CosTable", "list": [[0, 0], [50, 1], [8191, 0]]}}
+      },
+      "chain": [{"class": "Disto", "drive": 0.6, "slope": 0.8}]
+    },
+    "hihat": {
+      "pattern": "o.x.o.x.o.x.o.xX",
+      "source": {
+        "class": "Noise",
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.05, "mul": 0.15,
+                "table": {"class": "ExpTable", "list": [[0, 1], [8191, 0]], "exp": 4}}
+      },
+      "chain": [{"class": "ButHP", "freq": 8000}]
+    },
+    "clap": {
+      "pattern": "....x.......x...",
+      "source": {
+        "class": "Noise",
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.15, "mul": 0.5,
+                "table": {"class": "ExpTable", "list": [[0, 0], [40, 1], [8191, 0]], "exp": 3}}
+      },
+      "chain": [
+        {"class": "ButBP", "freq": 1500, "q": 2},
+        {"class": "Freeverb", "size": 0.6, "bal": 0.25}
+      ]
+    },
+    "bass": {
+      "pattern": "..x...x...x...x.",
+      "notes": ["F1", "F1", "Ab1", "C2"],
+      "source": {
+        "class": "LFO", "type": 0, "freq": "@note",
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.2,
+                "table": {"class": "CosTable", "list": [[0, 0], [200, 1], [8191, 0]]}}
+      },
+      "chain": [
+        {"class": "MoogLP", "res": 0.5, "freq": {"class": "Sine", "freq": 0.25, "mul": 500, "add": 700}},
+        {"class": "Disto", "drive": 0.3, "slope": 0.8}
+      ],
+      "volume": 0.3
+    },
+    "pad": {
+      "source": {"class": "SuperSaw", "freq": ["F3", "Ab3", "C4", "Eb4"], "detune": 0.6, "mul": 0.07},
+      "chain": [
+        {"class": "MoogLP", "freq": 1500, "res": 0.1},
+        {"class": "Chorus", "depth": 1.5, "bal": 0.5,
+         "mul": {"class": "Sine", "freq": 4.67, "mul": 0.2, "add": 0.8}}
+      ]
+    },
+    "bell": {
+      "pattern": "x.......x...x...",
+      "notes": ["C5", "Eb5", "F5", "Ab5"],
+      "source": {
+        "class": "FM", "carrier": "@note", "ratio": 1.4, "index": 6,
+        "mul": {"class": "TrigEnv", "input": "@trig", "dur": 0.8, "mul": 0.12,
+                "table": {"class": "ExpTable", "list": [[0, 0], [50, 1], [8191, 0]], "exp": 3}}
+      },
+      "chain": [
+        {"class": "Delay", "delay": 0.32, "feedback": 0.45, "mul": 0.35, "dry": 1},
+        {"class": "Freeverb", "size": 0.85, "bal": 0.35}
+      ]
+    }
+  },
+
+  "master": {
+    "chain": [{"class": "Compress", "thresh": -14, "ratio": 4}],
+    "volume": 0.9
+  }
+}

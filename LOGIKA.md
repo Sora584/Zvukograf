@@ -39,7 +39,7 @@ pozice ve zvuku ─► features_at ─► apply_eq (EQ z posuvníků) ─► Vis
                      stopy (feedback s předchozím snímkem) ◄─────┤
                      ukazatele příznaků (draw_meters) ◄──────────┘
                                                                  ▼
-                                    GUI: zobrazení / záznam MP4 / PNG   nebo   offline: MP4
+                                    GUI: zobrazení / záznam MP4 / PNG
 ```
 
 Analýza běží jednou pro celou skladbu (při načtení). Za běhu se příznaky jen čtou z tabulky
@@ -57,21 +57,9 @@ wx ani OpenCV.
 |---|---|
 | `resolve(path)` | relativní cestu vztáhne ke kořeni projektu |
 | `load_config(path)` | načte JSON (UTF-8) |
-| `main()` | zpracuje argumenty a načte konfiguraci. Neznámá `--preset` skončí chybou se seznamem předloh. S `--render` spustí `render_offline`, jinak `gui.run` |
-| `render_offline(cfg, args)` | viz níže |
+| `main()` | zpracuje argumenty, načte konfiguraci a spustí `gui.run` |
 
-Argumenty: `--config` (výchozí `config/default.json`), `--sample` (jinak `cfg["sample"]`),
-`--render OUT.mp4`, `--seconds` (20), `--mode julia|lsystem`, `--preset`.
-
-**`render_offline`** (bez GUI a bez zvukové stopy):
-
-1. Spustí offline pyo server jen kvůli dekódování souboru, načte vzorky a server vypne.
-2. `analyze` pro `cfg["fps"]` a `estimate_tempo`.
-3. `Visualizer(cfg)`. `--preset` nastaví `mode = lsystem` a předlohu, potom `--mode` přepíše generátor.
-4. Zisky EQ z výchozích parametrů (`eq_gain`).
-5. Počet snímků = `int(min(seconds, délka) · fps)`. Pro snímek `i`: `apply_eq(features_at(feats, i/fps))`
-   → `vis.render(f, 1/fps)` → zápis do MP4. `budget = None`, tedy vždy plná kvalita.
-6. Zavře soubor a ukončí procesy (`stop_pool`).
+Argumenty: `--config` (výchozí `config/default.json`), `--sample` (jinak `cfg["sample"]`).
 
 ---
 
@@ -541,7 +529,7 @@ Všechny objekty se drží v `ALIVE`, jinak by je uklidil garbage collector a py
 
 | Klíč | Význam |
 |---|---|
-| `width`, `height` | výchozí velikost obrazu (GUI ji pak řídí podle okna; offline render ji používá) |
+| `width`, `height` | výchozí velikost obrazu (GUI ji pak řídí podle okna) |
 | `fps` | snímková frekvence analýzy, GUI i videa |
 | `frame_budget` | podíl snímku, který smí zabrat výpočet (adaptivní kvalita Julie) |
 | `sample` | výchozí zvuk |

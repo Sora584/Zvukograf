@@ -11,7 +11,7 @@ Obsah balíčku
 -------------
 README.txt                 tento soubor
 requirements.txt           použité knihovny (stejné verze jako ve venv ze cvičení)
-main.py                    vstupní bod: GUI aplikace / offline render do MP4
+main.py                    vstupní bod: spuštění GUI aplikace
 src/audio.py               načtení zvuku (pyo), analýza příznaků (numpy FFT), tempo, ekvalizér, přehrávač
 src/fractal.py             iterace a obarvení Juliovy množiny (numpy, běží ve 4 procesech)
 src/generators.py          generátory: Juliova množina, L-systém (přepis + želví grafika), stopy, jas
@@ -39,7 +39,6 @@ Python 3.13 + knihovny numpy, opencv-python, pyo, wxPython (viz requirements.txt
     pip install -r requirements.txt
     python main.py                    GUI s demo samplem
     python main.py --sample cesta/k/souboru.mp3
-    python main.py --render out.mp4 --seconds 20 --mode lsystem --preset "Keř"   (bez GUI)
     python main.py --config jina_konfigurace.json   (jiná konfigurace než config/default.json)
 
 Úprava demo samplu (jen v config/demo.json, podrobný návod v DEMO_NAVOD.md):
@@ -56,7 +55,7 @@ H         schovat / zobrazit panel nastavení (také tlačítko ▶/◀ u okraje
 Myš       kolečko nad obrazem = zoom, tažení = otáčení obrazu
 Časová stopa pod obrazem ukazuje pozici ve skladbě; kliknutím nebo tažením se přetáčí.
 Zvuk na macOS sám přejde na nově zvolený výstup systému (sluchátka, Bluetooth, AirPlay).
-Obraz se renderuje ve velikosti volné plochy okna (offline render a výchozí velikost: width/height z konfigurace).
+Obraz se renderuje ve velikosti volné plochy okna (výchozí velikost: width/height z konfigurace).
 Zaškrtávátko „Podle tempa skladby“ (výchozí zapnuto) nastaví rychlost animace podle odhadnutého tempa
 (120 BPM = rychlost 1; tempo se zobrazuje i ve stavovém řádku, rychlé skladby jako psytrance
 nebo uptempo se odhadnou správně ~170–200 BPM). Volba „2× tempo“ rychlost podle tempa

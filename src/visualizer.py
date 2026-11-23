@@ -3,7 +3,7 @@
 Visualizer dela to, co je spolecne pro obe sceny (naboj podle energie, zablesk na uder,
 stopy, jas, adaptivni kvalita); kazda scena (JuliaScene, LSystemScene) ma vlastni stav
 a vlastni mapovani: jeden zvukovy priznak = jedna role v obraze.
-Spolecne pro GUI (gui.py) i offline render (main.py --render).
+Pouziva ho GUI (gui.py).
 """
 import cmath
 import math
@@ -96,7 +96,7 @@ class JuliaScene:
 
     def adapt(self, elapsed, budget):
         """Kvalita podle doby posledniho snimku: cena vypoctu roste s kvalita²."""
-        if budget is None:  # offline render: vzdy plne rozliseni
+        if budget is None:  # bez rozpoctu: vzdy plne rozliseni
             self.quality = self.QUALITY[1]
             return
         want = self.quality * math.sqrt(budget / max(elapsed, 1e-4))

@@ -92,7 +92,7 @@ a kombinace pyo + wxPython + OpenCV.</p>
   <rect x="572" y="140" width="182" height="64" rx="6" fill="#f1f1f1" stroke="#9a9a9a"/>
   <text x="663" y="159" text-anchor="middle" font-size="11.5" font-weight="600">Výstup</text>
   <text x="663" y="175" text-anchor="middle" font-size="10.5">okno wxPython (60 fps)</text>
-  <text x="663" y="189" text-anchor="middle" font-size="10.5">PNG, MP4, --render</text>
+  <text x="663" y="189" text-anchor="middle" font-size="10.5">PNG, MP4</text>
   <path d="M126,52 L158,32" stroke="#444" fill="none" marker-end="url(#a)"/>
   <path d="M126,66 L158,100" stroke="#444" fill="none" marker-end="url(#a)"/>
   <path d="M346,108 L382,108" stroke="#444" fill="none" marker-end="url(#a)"/>
@@ -127,7 +127,7 @@ nejméně však 20 dB – skladba bez gradací zůstane klidná.</p>
 parabolická interpolace) dá přesnou periodu, ale nerozliší polovinu od dvojnásobku. Oktávu proto určí medián
 rozestupů silných úderů v pásmu basy (kopáky; hi-haty v něm nejsou) – na 9 testovacích skladbách vyšlo správně demo
 120, psytrance 174 i uptempo 200 BPM. Analýza proběhne jednou při načtení, za běhu se jen indexuje podle pozice
-přehrávání: obraz je synchronní se zvukem a stejný kód slouží i pro offline render.</p>
+přehrávání, takže obraz je synchronní se zvukem.</p>
 
 <h3>2.2 Ekvalizér – operace nad zvukovým signálem</h3>
 <p>Přehrávaná skladba prochází trojpásmovým <b>crossoverem Linkwitz-Riley 4. řádu</b> (dva Butterworthovy biquady
@@ -191,7 +191,7 @@ a pojmenované ladicí konstanty) a společný rámec <code>Visualizer</code> (e
 kvalita). <code>gui.py</code> je okno wxPython: snímky počítá vlastní vlákno s absolutními termíny snímků (doba výpočtu
 se nesčítá) a hlavní vlákno je jen zobrazuje, takže ovládání reaguje plynule; kolečko myši zoomuje, tažení otáčí
 obrazem. <code>main.py</code> je
-rozcestník příkazové řádky a offline render (<code>--render</code>, pevný krok 1/fps, plná kvalita); na nejvyšší úrovni
+vstupní bod příkazové řádky; na nejvyšší úrovni
 importuje jen standardní knihovnu, takže si pracovní procesy nenačítají pyo ani wx. Na macOS aplikace po připojení
 sluchátek sama přepne výstup.</p>
 <p>Konfigurace je v <code>config/default.json</code> (rozlišení, fps, rozpočet snímku, výchozí parametry,
@@ -216,11 +216,8 @@ zarámování i při přiblížení, refrakterní doba záblesku.</p>
 <pre>python -m venv venv &amp;&amp; source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python main.py                                         # GUI s demo samplem
-python main.py --sample muj_zvuk.mp3                   # jiný sample
-python main.py --render video.mp4 --seconds 20 --mode lsystem --preset "Dračí křivka"</pre>
-<p>Parametry: <code>--config</code> konfigurační JSON, <code>--sample</code> zvukový soubor, <code>--render</code>
-výstupní MP4 (bez okna a zvukové stopy), <code>--seconds</code> délka, <code>--mode</code> <code>julia</code>/<code>lsystem</code>,
-<code>--preset</code> L-systém (sám zvolí <code>lsystem</code>). Snímky a záznamy se ukládají do <code>output/</code>.</p>
+python main.py --sample muj_zvuk.mp3                   # jiný sample</pre>
+<p>Parametry: <code>--config</code> konfigurační JSON, <code>--sample</code> zvukový soubor. Snímky a záznamy se ukládají do <code>output/</code>.</p>
 
 <h2>5. Parametry a ovládání</h2>
 <table>

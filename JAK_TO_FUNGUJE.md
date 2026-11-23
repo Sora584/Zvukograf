@@ -62,7 +62,7 @@ rychlé a obraz je přesně synchronizovaný se zvukem.
 
 ```
 Zvukograf/
-├── main.py                    vstupní bod: rozcestník GUI / offline render do MP4
+├── main.py                    vstupní bod: spuštění GUI
 ├── src/
 │   ├── audio.py               načtení zvuku, analýza příznaků (FFT), tempo, ekvalizér, přehrávač
 │   ├── fractal.py             iterace Juliovy množiny (jen numpy, běží v pracovních procesech)
@@ -89,10 +89,7 @@ Rozdělení odpovědností (kdo co „vlastní“):
 | Čisté kreslení obrázků | `generators.py` | ne | ne |
 | Mapování zvuk → obraz | `visualizer.py` | jen čísla 0..1 | ne |
 | Okno, ovládání, čas, ukládání | `gui.py` | řídí přehrávání | ano |
-| Příkazová řádka, offline render | `main.py` | – | ne |
-
-Díky tomu `visualizer.py` používá **jak GUI, tak offline render** – oba volají stejné
-`Visualizer.render()`, takže video z offline renderu vypadá stejně jako živá aplikace.
+| Příkazová řádka | `main.py` | – | ne |
 
 `main.py` má na nejvyšší úrovni jen lehké importy (argparse, json, os, sys); pyo, wx a OpenCV
 se načítají až uvnitř funkcí. Pracovní procesy pro Juliovu množinu se na macOS spouštějí
@@ -147,7 +144,7 @@ a `fractal.py` (paměť 4 procesů klesla z ~377 MB na ~180 MB).
 
 ---
 
-## 4. Spuštění a dva režimy běhu
+## 4. Spuštění
 
 ### Instalace
 
@@ -157,18 +154,12 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Režim 1 – GUI (interaktivní)
+### GUI
 
 ```bash
 python main.py                              # s demo samplem z konfigurace
 python main.py --sample cesta/k/pisni.mp3   # s vlastním zvukem
 python main.py --config jina.json           # s jinou konfigurací
-```
-
-### Režim 2 – offline render do MP4 (bez okna)
-
-```bash
-python main.py --render output/nahled.mp4 --seconds 20 --mode lsystem --preset "Keř"
 ```
 
 ### Parametry příkazové řádky (`main()` v `main.py`)
@@ -177,10 +168,6 @@ python main.py --render output/nahled.mp4 --seconds 20 --mode lsystem --preset "
 |---|---|---|
 | `--config` | `config/default.json` | Konfigurační JSON. |
 | `--sample` | `sample` z konfigurace | Zvukový soubor. |
-| `--render OUT.mp4` | – | Pokud je zadán, spustí se offline render místo GUI. |
-| `--seconds` | 20 | Délka offline renderu (max. délka skladby). |
-| `--mode` | z konfigurace | `julia` nebo `lsystem` (jen offline render). |
-| `--preset` | z konfigurace | Předloha L-systému; pokud je zadána bez `--mode`, automaticky se zvolí `lsystem`. |
 
 Relativní cesty se vždy berou vůči složce projektu (funkce `resolve()`), takže aplikaci jde
 spustit z libovolného adresáře.
@@ -191,7 +178,7 @@ spustit z libovolného adresáře.
 
 | Klíč | Hodnota | Význam |
 |---|---|---|
-| `width`, `height` | 960 × 600 | Rozlišení offline renderu a výchozí velikost. V GUI se obraz renderuje ve skutečné velikosti plochy okna. |
+| `width`, `height` | 960 × 600 | Výchozí velikost. V GUI se obraz renderuje ve skutečné velikosti plochy okna. |
 | `fps` | 60 | Cílová snímková frekvence (GUI i video). Analýza zvuku se počítá právě pro tuto frekvenci. |
 | `frame_budget` | 0.85 | Podíl snímku (1/fps), který smí trvat výpočet obrazu; podle něj se řídí adaptivní kvalita Juliovy množiny. Zbytek zůstane na zobrazení v okně. |
 | `sample` | `data/demo.wav` | Výchozí zvuk. |
@@ -229,8 +216,7 @@ Předpřipravené předlohy: **Rostlina, Keř, Kochova vločka, Dračí křivka,
 ### `load_samples(path)`
 
 1. `pyo.sndinfo` ověří, že soubor je zvuk (jinak `ValueError`).
-2. `pyo.SndTable` soubor dekóduje do paměti (proto musí běžet pyo Server – v offline renderu
-   se kvůli tomu nabootuje „offline“ server jen na dekódování).
+2. `pyo.SndTable` soubor dekóduje do paměti (proto musí běžet pyo Server).
 3. Vzorky se převezmou **přímo z paměti tabulky** (`getBuffer`, bez kopírování) a vícekanálový
    zvuk se zprůměruje na **mono**. Dřív se braly přes `getTable` jako pythonový seznam, což
    u 3min skladby stálo ~0,4 s navíc. Průměr vytvoří kopii, takže úprava v kroku 4 nezasáhne
@@ -239,7 +225,7 @@ Předpřipravené předlohy: **Rostlina, Keř, Kochova vločka, Dračí křivka,
    (až 10¹⁹). Vše nekonečné nebo s |hodnotou| > 4 se nahradí tichem, jinak by analýza vrátila NaN.
 
 Vrací `(samples: float32[], sr: float, table: pyo.SndTable)`. Tabulku pak dostane `Player`,
-takže se soubor dekóduje jen jednou (offline render ji zahodí).
+takže se soubor dekóduje jen jednou.
 
 ### `analyze(samples, sr, fps, n_fft=2048)` – srdce analýzy
 
@@ -745,7 +731,7 @@ dolní polovina vyšla stejně, horní teď silnou basou dojde dál, do spirál 
 Po každém snímku se kvalita upraví podle jeho doby `t` a rozpočtu `B`: cíl `q · √(B/t)` (cena roste
 s q²), krok 30 % k cíli, meze 0,4–1,0, použitá hodnota se zaokrouhlí na 0,05 (mřížka bodů se tak
 nehýbe každý snímek). V klidu a při nízkém počtu iterací se počítá v plném rozlišení, při zátěži
-méně – fps se drží. Offline render má vždy plnou kvalitu. Dřív se počítalo vždy v 60 % a obraz
+méně – fps se drží. Dřív se počítalo vždy v 60 % a obraz
 se zvětšoval (rozmazané jemné větvení) a 60 fps se stejně nedrželo (21 ms na snímek). Změřeno
 (80 iterací, 60 fps): výchozí okno (plátno 985×764) **kvalita 74–92 %**, plátno 1400×920 **~68 %**
 (300 iterací ~51 %). Dokud se obarvovalo v hlavním procesu, bylo to na 1400×920 jen 40–45 %.
@@ -792,24 +778,13 @@ by trvale ukazovalo dvě rostliny přes sebe (sousední hloubky mají jiné prop
 
 ## 9. Aplikace a GUI – `main.py` a `src/gui.py`
 
-### `main.py` – rozcestník
+### `main.py` – vstupní bod
 
 | Funkce | Co dělá |
 |---|---|
 | `load_config(path)` | Načte JSON konfigurace. |
 | `resolve(path)` | Relativní cestu převede na cestu vůči složce projektu. |
-| `render_offline(cfg, args)` | Offline render (viz níže). |
-| `main()` | Zpracuje parametry; s `--render` spustí offline render, jinak `gui.run()`. |
-
-### Offline render – `render_offline(cfg, args)`
-
-1. Nabootuje pyo v režimu „offline“ (bez zvukové karty) jen kvůli dekódování souboru.
-2. Analyzuje zvuk, odhadne tempo, nastaví generátor/předlohu z parametrů.
-3. Pro každý snímek vezme příznaky, uplatní ekvalizér z konfigurace (`apply_eq`) a zavolá
-   `vis.render()` s **pevným `dt = 1/fps`** a v plné kvalitě → výsledek je deterministický
-   a nezávislý na výkonu počítače.
-4. Zapíše snímky do MP4 (`open_writer`: kodek H.264 `avc1`, jinak MPEG-4 `mp4v`).
-   **Video nemá zvukovou stopu** (OpenCV umí jen obraz).
+| `main()` | Zpracuje parametry a spustí `gui.run()`. |
 
 ### GUI – rozložení okna
 
@@ -1136,15 +1111,15 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
 
 ## 13. Omezení a známé kompromisy
 
-- **Nahraná a offline videa nemají zvuk** – OpenCV zapisuje jen obraz. Zvuk lze doplnit
+- **Nahraná videa nemají zvuk** – OpenCV zapisuje jen obraz. Zvuk lze doplnit
   např. `ffmpeg -i video.mp4 -i zvuk.wav -c:v copy -shortest vystup.mp4`.
 - **Automatické přepnutí zvukového výstupu funguje jen na macOS** (CoreAudio). Na Linuxu
   a Windows se funkce slušně vypne (aplikace hraje na výstup zvolený při startu); ani
   `bring_to_front` tam nic nedělá. Aplikace byla testovaná jen na macOS.
 - **Analýza celé skladby proběhne při načtení** (kurzor „čekejte“). U 3min MP3 trvá
   dekódování ~0,2 s a analýza 5min skladby ~0,2 s; úplně první MP3 po spuštění aplikace se ale
-  načítá ~3 s, protože se startuje dekodér uvnitř pyo. Výhodou je přesná synchronizace,
-  nekauzální vyhlazení bez zpoždění a deterministický offline render. Živý vstup (mikrofon)
+  načítá ~3 s, protože se startuje dekodér uvnitř pyo. Výhodou je přesná synchronizace
+  a nekauzální vyhlazení bez zpoždění. Živý vstup (mikrofon)
   proto aplikace nepodporuje – pyo slouží k dekódování, ekvalizéru a přehrávání.
 - **Zpoždění zvukového výstupu** (Bluetooth sluchátka ~150–250 ms) aplikace sama nezjistí
   (pyo ani PortAudio ho spolehlivě nehlásí). Vyrovná se posuvníkem „Zpoždění obrazu za zvukem“.

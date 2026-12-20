@@ -47,7 +47,8 @@ def _norm(x):
 def _lowpass(x, tau, fps, follow=False):
     """Jednopolovy low-pass s casovou konstantou tau [s] – stejna odezva pri libovolnem fps.
     follow = obalkovy sledovac: na vzestup reaguje okamzite, vyhladi jen pokles (symetricky
-    filtr by kazdy nastup zpozdil o ~tau, coz je okem poznat)."""
+    filtr by kazdy nastup zpozdil o ~tau, coz je okem poznat). Diskretizace k = 1 − e^(−1/(fps·tau))
+    a rozdeleny nabeh/pokles jako u detektoru urovne kompresoru (Giannoulis a kol. 2012)."""
     k = 1.0 - np.exp(-1.0 / (fps * tau))
     out = np.empty_like(x)
     acc = x[0]
@@ -58,7 +59,8 @@ def _lowpass(x, tau, fps, follow=False):
 
 
 def _zero_phase(x, tau, fps):
-    """Low-pass tam i zpet: vyhladi bez zpozdeni (cela skladba je znama predem)."""
+    """Low-pass tam i zpet (forward-backward, Gustafsson 1996): vyhladi bez zpozdeni (cela skladba
+    je znama predem)."""
     return _lowpass(_lowpass(x, tau, fps)[::-1], tau, fps)[::-1]
 
 
@@ -66,12 +68,15 @@ def analyze(samples, sr, fps, n_fft=2048):
     """Vrati dict s vektory priznaku (FEATURES), jeden prvek na snimek videa (fps).
 
     rms       – hlasitost
-    bass/mid/high – energie pasem 20–250 Hz, 250–4000 Hz, 4–16 kHz
+    bass/mid/high – sila pasem 20–250 Hz, 250–4000 Hz, 4–16 kHz (prumerna amplituda |X| v pasmu)
     centroid  – spektralni teziste (jas zvuku)
-    onset     – obalka detekovanych nastupu (uderu), skok na 1 a exponencialni pokles
+    onset     – obalka detekovanych nastupu (uderu), skok na silu uderu 0,3–1 a exponencialni pokles
     energy    – pomala dynamika skladby vuci jeji typicke hlasitosti: tiche pasaze ≈ 0,
                 bezna hlasitost 0,5, vrcholy (gradace, refren) ≈ 1
     Navic band_share = podil vykonu pasem bass/mid/high v cele skladbe (pro apply_eq).
+    Zdroje (plne citace v docs/zprava.pdf, kap. 6): Hannovo okno Harris 1978; rms a centroid
+    Tzanetakis & Cook 2002; spektralni tok Bello a kol. 2005; log. komprese log(1 + k·|X|)
+    Muller 2015 (kap. 6); vyber vrcholu (lokalni maximum nad klouzavym prumerem + prah) Dixon 2006.
     """
     hop = sr / fps
     count = max(1, int(len(samples) / hop))
@@ -153,11 +158,14 @@ def estimate_tempo(samples, sr, lo=60.0, hi=250.0, ref=120.0):
     """Odhad tempa skladby [BPM]: autokorelace obalky nastupu urci periodu, rozestupy basovych
     uderu oktavu.
 
-    Obalka (spektralni tok log. spektra) se pocita jemneji nez priznaky pro snimky (krok 512
-    vzorku ≈ 11 ms), aby slo rozlisit i blizka tempa. Autokorelace se vazi sirokym log-normalnim
-    oknem kolem `ref` BPM a da presnou periodu, ale polovinu od dvojnasobku tempa nerozlisi.
+    Obalka (spektralni tok log. spektra) se pocita zvlast od priznaku snimku, s pevnym krokem
+    512 vzorku po podvzorkovani (≈ 23 ms), takze tempo nezavisi na fps. Autokorelace se vazi
+    sirokym log-normalnim oknem kolem `ref` BPM a da presnou periodu, ale polovinu od dvojnasobku
+    tempa nerozlisi (vaha kolem 120 BPM jako Ellis 2007; parabolicka interpolace vrcholu podle
+    J. O. Smith, Spectral Audio Signal Processing).
     Oktavu proto urci median rozestupu silnych uderu v pasmu basy (kopaky): hi-haty a virbly
-    v nem nejsou, takze median sedi na dobu (zmereno: demo 120, psytrance 172, uptempo 199).
+    v nem nejsou, takze median sedi na dobu (vlastni heuristika; zmereno: demo 120, psytrance 174,
+    uptempo 200).
     """
     if len(samples) < 4 * sr:  # z kratkeho one-shot samplu tempo urcit nejde
         return None
@@ -280,7 +288,8 @@ class Player:
     v 250 Hz a 4 kHz: pasma bass | mid | high, kazde se svym ziskem, a soucet. Soucet LR dolni
     a horni propusti je vsepropustny filtr (rovna amplituda), proto basa projde jeste stejnym
     rozdelenim v 4 kHz (LP + HP): vsechna tri pasma tak maji stejny fazovy posun a pri ziscich 0 dB
-    je vystup rovny (vysledek _demo: odchylka < 0,5 dB).
+    je vystup rovny (vysledek _demo: odchylka < 0,5 dB). Zdroje: Linkwitz 1976; Bohn 2005
+    (RaneNote 160); koeficienty biquadu: R. Bristow-Johnson, Audio EQ Cookbook.
     """
 
     Q = 0.707

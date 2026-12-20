@@ -39,7 +39,8 @@ def open_writer(path, fps, size):
 class Smoother:
     """Plynule dotazeni hodnot k cili (jednopolovy filtr s casovou konstantou tau [s]),
     nezavisle na snimkove frekvenci. Na vzestup reaguje rychle (tau `attack`, ~2 snimky),
-    aby obraz nastup nezpozdil; tau plati pro pokles, ten dobiha plynule."""
+    aby obraz nastup nezpozdil; tau plati pro pokles, ten dobiha plynule (nabeh/pokles jako
+    u kompresoru, Giannoulis a kol. 2012)."""
 
     def __init__(self):
         self.value = {}
@@ -53,6 +54,9 @@ class Smoother:
 
 class JuliaScene:
     """Juliova mnozina s c na okraji hlavni kardioidy Mandelbrotovy mnoziny, c = μ/2 − μ²/4.
+
+    Tento tvar c prevadi Mandelbrotovu rodinu z -> μz(1 − z) (Mandelbrot 1980) na z² + c; pro |μ| < 1
+    ma f pritahujici pevny bod s multiplikatorem μ, tj. c lezi v hlavni kardioide (Milnor 2006).
 
     Tam je mnozina souvisla nebo tesne za hranici, a proto vzdy clenita. Role priznaku:
       bass     -> tvar (|μ|) a nadech (velikost)   centroid -> rychlost promeny tvaru (θ)
@@ -74,20 +78,21 @@ class JuliaScene:
     MID_TAU = 0.6         # posun tvaru sleduje stredy pomalu nahoru i dolu (rychly nabeh tvarem skubal)
     HIGH_BANDS, GAMMA_HIGH = 1.5, 0.2  # vysky: az o 1,5 vrstevnice vic a tenci zarici vlakna
     GAMMA_BASE, GAMMA_RMS = 0.7, 0.35  # gamma obarveni: hlasitejsi = tenci zarici vlakna
-    GAMMA_MIN, GAMMA_MAX = 0.25, 0.8
+    GAMMA_MIN = 0.25      # gamma se jen snizuje od GAMMA_BASE, horni mez netreba
     FLOW_BASE, FLOW_HIGH = 20, 120  # tok palety [jednotek palety/s] v klidu a navic s vyskami
     BANDS = 1.5           # pruchodu paletou pres rozsah iteraci: naznacene vrstevnice, vic uz pruhuje
     FILL = 0.85           # zaramovani: mnozina bez nadechu a pri zoomu 1 saha do 85 % obrazu
     FIT_TAU = 1.5         # zaramovani se prizpusobuje tvaru pomalu [s], at obraz nepulzuje
     FIT_RANGE = (0.5, 3.0)
     QUALITY = (0.4, 1.0)  # rozliseni vypoctu vuci obrazu (adaptivni podle rozpoctu snimku)
-    QUALITY_STEP = 0.05   # kvalita se meni po krocich: mrizka bodu se nehybe kazdy snimek
+    QUALITY_STEP = 0.05   # pouzita kvalita se meni po krocich: mrizka bodu se nehybe kazdy snimek
+    QUALITY_HYST = 0.6    # novy krok az pri odchylce 0,6 kroku (jinak by kvalita na hranici kroku cukala)
 
     def __init__(self):
         self.ease = Smoother()
         self.theta = self.rot = self.shift = 0.0
         self.fit = 1.0
-        self.quality = 0.6
+        self.quality = self.used = 0.6  # regulovana kvalita a ta, ve ktere se opravdu pocita
 
     def radius(self, bass, s):
         """|μ| z basy: odchylka od typicke basy skladby, citlivost meni rozkmit, ne stred."""
@@ -95,12 +100,18 @@ class JuliaScene:
         return float(np.interp(0.5 + 0.5 * math.tanh(2 * (u - 0.5)), JULIA_U, JULIA_R))
 
     def adapt(self, elapsed, budget):
-        """Kvalita podle doby posledniho snimku: cena vypoctu roste s kvalita²."""
+        """Kvalita podle doby posledniho snimku: cena vypoctu roste s kvalita².
+
+        Doba se namerila pri pouzite kvalite (used), proto se cil pocita z ni. Pouzita kvalita
+        se zmeni az pri odchylce vic nez QUALITY_HYST kroku (hystereze): kdyz rovnovaha padne
+        mezi dva kroky, nepreskakuje mezi nimi kazdy snimek."""
         if budget is None:  # bez rozpoctu: vzdy plne rozliseni
-            self.quality = self.QUALITY[1]
+            self.quality = self.used = self.QUALITY[1]
             return
-        want = self.quality * math.sqrt(budget / max(elapsed, 1e-4))
+        want = self.used * math.sqrt(budget / max(elapsed, 1e-4))
         self.quality += 0.3 * (min(max(want, self.QUALITY[0]), self.QUALITY[1]) - self.quality)
+        if abs(self.quality - self.used) > self.QUALITY_HYST * self.QUALITY_STEP:
+            self.used = round(self.quality / self.QUALITY_STEP) * self.QUALITY_STEP
 
     def draw(self, f, dt, speed, lift, p, w, h, turn, pal):
         s, e = p["sensitivity"], self.ease
@@ -121,8 +132,8 @@ class JuliaScene:
         spin = max(0.1, 1 + self.SPIN_LIFT * lift)
         self.rot += dt * speed * self.SPIN * s * mid * spin
         detail = math.tanh(s * high)  # 0..1: vysky zjemni strukturu
-        gamma = min(max(self.GAMMA_BASE - self.GAMMA_RMS * s * e("rms", f["rms"], 0.2, dt)
-                        - self.GAMMA_HIGH * detail, self.GAMMA_MIN), self.GAMMA_MAX)
+        gamma = max(self.GAMMA_BASE - self.GAMMA_RMS * s * e("rms", f["rms"], 0.2, dt)
+                    - self.GAMMA_HIGH * detail, self.GAMMA_MIN)
         breathe = 1 + self.BREATHE * math.tanh(1.5 * s * (bass - 0.5))
         rot, iters = self.rot + turn, int(p["iterations"])
         # zaramovani podle velikosti mnoziny v pevnem meritku (nezavisle na zoomu a nadechu)
@@ -130,8 +141,7 @@ class JuliaScene:
         if extent > 0:
             want = min(max(self.FILL / extent, self.FIT_RANGE[0]), self.FIT_RANGE[1])
             self.fit = math.exp(e("fit", math.log(want), self.FIT_TAU, dt, attack=self.FIT_TAU))
-        q = round(self.quality / self.QUALITY_STEP) * self.QUALITY_STEP
-        qw, qh = max(16, int(w * q)), max(16, int(h * q))
+        qw, qh = max(16, int(w * self.used)), max(16, int(h * self.used))
         img, outside = julia(qw, qh, c, p["zoom"] * self.fit * breathe, iters, self.shift, pal, rot, gamma,
                              self.BANDS + self.HIGH_BANDS * detail)
         if (qw, qh) != (w, h):
@@ -150,14 +160,15 @@ class LSystemScene:
     """
 
     ANGLE_MID = 8         # mid meni uhel vetvi o ±4° kolem uhlu predlohy (× citlivost)
-    PUMP = 0.1            # basa: velikost 0,95–1,05× (pri silne base obrazec nevyleze z platna)
+    PUMP = 0.1            # basa: velikost 0,95–1,05× pri citlivosti 1 (obrazec zustane v platne), pri 3 az 1,25×
     WIND_BASE = 0.3       # vitr v klidu (podil posuvniku); jasnejsi zvuk ho zesili
     WIND_SPEED = 1.5      # kyvani vetru [rad/s]
     WAVE = 0.004          # vlna podel krivky bez vetvi: podil velikosti obrazce na stupen vetru
-    GROW_BASE, GROW_RMS = 0.15, 0.6  # rust [podil obrazce/s] v tichu a navic s hlasitosti
+    GROW_BASE, GROW_RMS = 0.15, 0.6  # rust [podil obrazce/s] v tichu a navic s hlasitosti (× citlivost)
     FLOW_BASE, FLOW_HIGH = 20, 300   # tok barev gradientu [jednotek palety/s]
     TRAIL_SPIN = 1.0      # stopy se pomalu toci [°/snimek 1/30 s], s nabojem rychleji
     BOLD_LIFT = 0.25      # od tohoto naboje se cary kresli tlusteji
+    BOLD_HYST = 0.05      # zpet na tenke az pod BOLD_LIFT − tohle (tloustka na hranici necuka)
     DEPTH_SPAN = 4        # energie ubira hloubku az o 4 urovne pod maximum (ticho), gradace = maximum
     DEPTH_TAU = 1.0       # hloubka sleduje energii pomalu [s], obrazec nepulzuje do rytmu
     DEPTH_HYST = 0.15     # nova hloubka az pri odchylce pul urovne + tohle (necuka na hranici)
@@ -167,6 +178,7 @@ class LSystemScene:
         self.cfg = cfg
         self.ease = Smoother()
         self.growth = self.wind = self.shift = 0.0
+        self.bold = False  # tluste cary (s hysterezi podle naboje)
         self._cache = {}  # (predloha, hloubka) -> rozvinuty retezec
         self.reset()
 
@@ -200,7 +212,11 @@ class LSystemScene:
         return [(self.old, min(1.0, 2 * (1 - self.fade))), (self.level, min(1.0, 2 * self.fade))]
 
     def adapt(self, elapsed, budget):
-        pass  # kresleni je rychle (0,4–5 ms), kvalita se nemeni
+        # Kvalita se nemeni. Cely snimek na platne 1400×920 (zmereno pro vsech 5 predloh, zelva se
+        # pocita kazdy snimek kvuli vetru): ve vychozi hloubce 4–10 ms, v max. hloubce s tlustymi
+        # carami 18–41 ms (nejvic Sierpinski, 19 683 usecek: zelva 11 ms, kresleni 29 ms). Behem
+        # prolinani hloubek se kresli dve vrstvy. Nad rozpoctem snimku (14 ms pri 60 fps) fps klesne.
+        pass
 
     def draw(self, f, dt, speed, lift, p, w, h, turn, pal):
         s, e = p["sensitivity"], self.ease
@@ -208,10 +224,11 @@ class LSystemScene:
         angle = ls["angle"] + self.ANGLE_MID * s * (e("mid", f["mid"], 0.2, dt) - 0.5)
         self.wind += dt * self.WIND_SPEED * speed
         gust = p["sway"] * (self.WIND_BASE + s * e("centroid", f["centroid"], 0.25, dt))
-        grow = self.GROW_BASE + self.GROW_RMS * e("rms", f["rms"], 0.1, dt)
+        grow = self.GROW_BASE + self.GROW_RMS * s * e("rms", f["rms"], 0.1, dt)
         self.growth = min(1.0, self.growth + dt * speed * grow)
         pump = 1 - self.PUMP / 2 + self.PUMP * s * e("bass", f["bass"], 0.1, dt, attack=0.05)
         self.shift += dt * speed * (self.FLOW_BASE + self.FLOW_HIGH * s * e("high", f["high"], 0.15, dt))
+        self.bold = lift > self.BOLD_LIFT - (self.BOLD_HYST if self.bold else 0.0)
         img = None
         for depth, weight in self._layers(self.depth(f, p, dt), dt):  # vrstvy slouci maximum: neztmavne
             string = self._string(p["preset"], depth)
@@ -219,7 +236,7 @@ class LSystemScene:
                 segs = turtle(string, angle, gust * math.sin(self.wind))
             else:  # bez vetvi (vlocka, draci krivka, Sierpinski): vlna putujici podel krivky
                 segs = wave(turtle(string, angle), self.WAVE * gust, 2 * self.wind)
-            layer = draw_lsystem(w, h, segs, self.growth, p["zoom"] * pump, 1 + (lift > self.BOLD_LIFT),
+            layer = draw_lsystem(w, h, segs, self.growth, p["zoom"] * pump, 1 + self.bold,
                                  self.shift, pal, rotate=turn)
             if weight < 1:
                 layer = cv2.convertScaleAbs(layer, alpha=weight)
@@ -233,10 +250,10 @@ class Visualizer:
     snimku, takze posuvnik v GUI neceka na dokonceni snimku."""
 
     SPEED_LIFT = 1.2      # naboj: rychlost animace 0,4–1,6× (pri dynamice 1)
-    DIM_LIFT = 1.2        # naboj: tiche pasaze ztmavnou (jas az 0,4×), gradace sviti naplno
+    DIM_LIFT = 1.2        # naboj: tiche pasaze ztmavnou (jas az 0,4× pri dynamice 1, pri 2 az cerna), gradace naplno
     TRAIL_LIFT = 0.6      # naboj: delka stop
     TRAIL_DRIFT = 0.005   # stopy odplouvaji ven (priblizeni za snimek 1/30 s); v tichu stoji, v gradaci 2×
-    FLASH_GAMMA = 0.8     # zablesk: gamma az 1,8 (zesvetli hlavne tmave casti, nic neprepali)
+    FLASH_GAMMA = 0.8     # zablesk: gamma az 1 + 0,8 × citlivost (zesvetli hlavne tmave casti, nic neprepali)
     FLASH_TAU = 0.12      # zablesk dohasina [s]
     REFRACTORY = 0.3      # novy zablesk nejdriv 0,3 s po predchozim (u rychle hudby zadny stroboskop)
     FLASH_TEMPO = 150     # nad timto tempem [BPM] zablesk slabne umerne tempu
@@ -390,10 +407,28 @@ def _demo():
     v.budget = 1e-5
     for _ in range(30):
         v.render(calm, 1 / 30)
-    assert abs(js.quality - JuliaScene.QUALITY[0]) < 0.02
+    assert abs(js.quality - JuliaScene.QUALITY[0]) < 0.02 and js.used == JuliaScene.QUALITY[0]
     v.budget = None
     v.render(calm, 1 / 30)
-    assert js.quality == JuliaScene.QUALITY[1]
+    assert js.quality == js.used == JuliaScene.QUALITY[1]
+    # rovnovaha mezi dvema kroky (≈ 72 %): pouzita kvalita necuka mezi 70 a 75 % (model doby snimku
+    # 3 ms pevne + cena ∝ q², ±3 % sum); bez hystereze se menila skoro kazdy snimek
+    rng = np.random.default_rng(1)
+    for _ in range(300):
+        js.adapt((0.003 + 0.0216 * js.used ** 2) * rng.uniform(0.97, 1.03), 0.0142)
+    changes, last = 0, js.used
+    for _ in range(300):
+        js.adapt((0.003 + 0.0216 * js.used ** 2) * rng.uniform(0.97, 1.03), 0.0142)
+        changes, last = changes + (js.used != last), js.used
+    assert changes <= 5 and 0.65 <= js.used <= 0.8, (changes, js.used)
+    # tloustka car L-systemu: na hranici naboje (0,25 ± 0,03) neprepina tam a zpet
+    ls.bold, flips = False, 0
+    for i in range(60):
+        was = ls.bold
+        ls.draw(calm, 1 / 30, 1.0, 0.25 + 0.03 * (-1) ** i, dict(v.params, mode="lsystem"), 160, 100, 0.0,
+                v._palette("inferno"))
+        flips += ls.bold != was
+    assert flips <= 1, flips
     stop_pool()
     print("visualizer.py OK")
 

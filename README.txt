@@ -1,6 +1,6 @@
 ZVUKOGRAF – procedurální grafika řízená zvukovým samplem
 ==========================================================
-Autoři: ‹Jméno Příjmení›, ‹Jméno Příjmení›
+Autoři: Viktorie Štědrá, Marek Todt
 
 Aplikace generuje animovanou grafiku (fraktál Juliovy množiny a L-systémy)
 v reálném čase podle analýzy zvukového samplu a podle nastavení uživatele.
@@ -20,9 +20,6 @@ src/gui.py                 okno wxPython (ovládání, myš, vlákno vykreslová
 config/default.json        konfigurace: rozlišení, fps, výchozí parametry, definice L-systémů
 config/demo.json           popis demo skladby přímo objekty pyo (tempo, části, nástroje, efekty) – bez zásahu do kódu
 config/demo_140bpm.json    ukázková varianta dema (všechny možnosti formátu)
-JAK_TO_FUNGUJE.md          podrobný výklad celé aplikace (jak a proč funguje)
-DEMO_NAVOD.md              podrobný návod k úpravě demo skladby (recepty, chyby, tahák pyo)
-LOGIKA.md                  přesná logika všech částí aplikace (vzorce, konstanty, kroky)
 data/demo.wav              vlastní demo sample (24 s, 120 BPM), vytvořený skriptem níže
 tools/make_demo_sample.py  syntéza demo samplu v pyo (offline server) podle config/demo.json
 docs/zprava.pdf            závěrečná zpráva (záměr, návrh, řešení, návod, parametry)
@@ -41,7 +38,7 @@ Python 3.13 + knihovny numpy, opencv-python, pyo, wxPython (viz requirements.txt
     python main.py --sample cesta/k/souboru.mp3
     python main.py --config jina_konfigurace.json   (jiná konfigurace než config/default.json)
 
-Úprava demo samplu (jen v config/demo.json, podrobný návod v DEMO_NAVOD.md):
+Úprava demo samplu (jen v config/demo.json; všechny možnosti formátu ukazuje config/demo_140bpm.json):
     python tools/make_demo_sample.py --check          ověřit konfigurák (nic nevyrenderuje)
     python tools/make_demo_sample.py                  přegenerovat data/demo.wav
     python tools/make_demo_sample.py --config config/demo_140bpm.json   ukázková varianta do output/
@@ -61,7 +58,7 @@ Zaškrtávátko „Podle tempa skladby“ (výchozí zapnuto) nastaví rychlost 
 nebo uptempo se odhadnou správně ~170–200 BPM). Volba „2× tempo“ rychlost podle tempa
 zdvojnásobí pro výjimečný omyl odhadu.
 Posuvník „Vliv dynamiky skladby“ určuje, jak moc gradace a tiché pasáže mění rychlost,
-jas, stopy, tloušťku čar a sílu záblesku při úderu (0 = vypnuto). Energie se měří
+jas, stopy, hloubku rekurze a tloušťku čar L-systému a sílu záblesku při úderu (0 = vypnuto). Energie se měří
 vůči typické hlasitosti skladby, takže skladba bez gradací zůstává klidná a naplno se rozjede
 jen ta, která opravdu graduje.
 Pravý panel: tlačítka „Načíst zvuk…“ (wav, mp3, aif, flac, ogg) a Přehrát; výběr generátoru,

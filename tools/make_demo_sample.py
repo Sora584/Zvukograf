@@ -2,7 +2,7 @@
 
 Zvuk je v konfiguraku zapsany primo objekty pyo: {"class": "SuperSaw", "detune": 0.3, ...}.
 Skript sam zadne nastroje ani efekty nezna, dodava jen sekvencer: rytmus (pattern), tony
-(notes), casti skladby a zesileni/zeslabeni. Popis formatu: JAK_TO_FUNGUJE.md, kapitola 11.
+(notes), casti skladby a zesileni/zeslabeni. Vsechny moznosti formatu: config/demo_140bpm.json.
 
 Spusteni:  python tools/make_demo_sample.py [--config config/demo.json] [--out soubor.wav]
 Kontrola:  python tools/make_demo_sample.py --check   (overi konfigurak, nic nevyrenderuje)
@@ -216,7 +216,7 @@ def main():
                 build_track(name, t, step, 1)
             for i, block in enumerate(cfg.get("master", {}).get("chain", [])):
                 build(block, {}, f"master.chain[{i}]", inp=keep(pyo.Sig(0)))
-            print(f"{args.config}: v pořádku ({len(cfg['tracks'])} stop, {len(cfg['sections'])} částí)")
+            print(f"{args.config}: v pořádku (stopy: {len(cfg['tracks'])}, části: {len(cfg['sections'])})")
             return
         out, length = render(cfg, args.out)
     except (ConfigError, json.JSONDecodeError, KeyError, TypeError, ValueError) as e:

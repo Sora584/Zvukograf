@@ -305,7 +305,7 @@ Odhad tempa v BPM:
 
 1. Krátké sample (< 4 s) → `None` (tempo nejde určit).
 2. Nad 32 kHz se zvuk podvzorkuje na polovinu (pro údery to stačí, je to 2× rychlejší).
-3. Spočítá se jemná obálka nástupů (krok 512 vzorků ≈ 11 ms) – logaritmické spektrum,
+3. Spočítá se jemná obálka nástupů (krok 512 vzorků po podvzorkování na polovinu ≈ 23 ms, nezávislý na fps) – logaritmické spektrum,
    kladné změny, rozmazání Hannovým oknem.
 4. **Autokorelace** obálky: pro každé zpoždění se změří, jak moc se obálka podobá sama sobě
    posunuté o to zpoždění. Pravidelné údery dají vrchol na zpoždění = perioda úderu.
@@ -477,7 +477,7 @@ skoro žádný bod nedostane, kontrola by jen zdržovala). Změřeno na mřížc
 | 0,99 | 10 → 10 ms | 17 → 17 ms | 34 → 29 ms |
 | ≥ 1 | beze změny (pevný bod nepřitahuje) | | |
 
-Výsledek (počty iterací i vnitřek) je **bitově stejný** jako bez zkratky (self-test).
+Počty iterací jsou **bitově stejné** jako bez zkratky, stínování vnitřku téměř (orbit trap se u ukončených bodů dál nepočítá; self-test).
 
 ### `julia_extent(c, rotate, aspect, max_iter, w=96)`
 
@@ -536,7 +536,12 @@ sdílejí body, takže křivka zůstane spojitá a tvar vločky se nerozpadne.
 3. Barva se mění **podél pořadí kreslení** (gradient od kořene ke konci). Kvůli rychlosti se
    úsečky rozdělí do 128 skupin (dřív 24, gradient byl schodovitý) a každá skupina se nakreslí
    jedním voláním `cv2.polylines`. Nejtmavší část palety (prvních 55 hodnot) se vynechá, aby čáry
-   nebyly neviditelné na černém pozadí. Kreslení trvá 0,4–5 ms.
+   nebyly neviditelné na černém pozadí. Souřadnice se předávají v 1/16 pixelu (`shift=4`), takže se čáry
+   při pomalém pulzu, větru a otáčení posouvají plynule a neposkakují po celých pixelech.
+   Kreslení na plátně 1400×920 (změřeno pro všech 5 předloh): ve výchozí hloubce 1–2,5 ms, s tlustými
+   čarami 2–8,5 ms; v maximální hloubce 2,6–7,8 ms, s tlustými čarami 8,5–29 ms (nejvíc Sierpiński,
+   19 683 úseček). Během prolínání hloubek se kreslí dvě vrstvy. Když kreslení přesáhne rozpočet
+   snímku, fps klesne.
 
 ### `brighten(img, alpha, gamma)` – jas a záblesk
 
@@ -677,7 +682,7 @@ Tam je Juliova množina souvislá nebo těsně za hranicí, a proto **vždy čle
 **Každý příznak má v množině jednu vlastní roli**, aby se navzájem nepřetahovaly. Dřív úder
 hýbal tvarem, úhlem θ, zoomem, paletou i stopami najednou, energie zoomem a tvarem a basa
 i rotací stop. Všechno se míchalo a obraz byl neklidný (průměrná změna mezi snímky klesla
-o polovinu, z 6,7 na 3,4 při citlivosti 0,69).
+z 5,0 na 3,4 při citlivosti 0,69).
 
 | Příznak | Veličina | Vzorec | Efekt |
 |---|---|---|---|
@@ -729,8 +734,11 @@ dolní polovina vyšla stejně, horní teď silnou basou dojde dál, do spirál 
 
 **Adaptivní kvalita:** fraktál se počítá v rozlišení `quality` × velikost obrazu a zvětší se.
 Po každém snímku se kvalita upraví podle jeho doby `t` a rozpočtu `B`: cíl `q · √(B/t)` (cena roste
-s q²), krok 30 % k cíli, meze 0,4–1,0, použitá hodnota se zaokrouhlí na 0,05 (mřížka bodů se tak
-nehýbe každý snímek). V klidu a při nízkém počtu iterací se počítá v plném rozlišení, při zátěži
+s q²), krok 30 % k cíli, meze 0,4–1,0. Počítá se v kvalitě zaokrouhlené na kroky 0,05 (`used`), a ta se
+změní až při odchylce víc než 0,6 kroku (**hystereze**); cíl se počítá z `used`, ve které se doba naměřila.
+Bez hystereze kvalita při rovnováze mezi dvěma kroky (např. 72 %) přeskakovala 70 ↔ 75 % skoro každý
+snímek (simulace: ~200 změn za 300 snímků, teď nejvýš pár) a mřížka bodů se pořád posouvala.
+Stavový řádek ukazuje právě `used`. V klidu a při nízkém počtu iterací se počítá v plném rozlišení, při zátěži
 méně – fps se drží. Dřív se počítalo vždy v 60 % a obraz
 se zvětšoval (rozmazané jemné větvení) a 60 fps se stejně nedrželo (21 ms na snímek). Změřeno
 (80 iterací, 60 fps): výchozí okno (plátno 985×764) **kvalita 74–92 %**, plátno 1400×920 **~68 %**
@@ -746,11 +754,11 @@ Průměrná změna mezi snímky klesla z 3,3 na 1,9 (JE TO FAJN, Rostlina).
 |---|---|---|---|
 | `bass` | velikost | `zoom · (0,95 + 0,1·s·bass)` | Tvar pulzuje s basou (0,95–1,05×). |
 | `mid` | úhel větví | `angle + 8 · s · (mid − 0,5)` | Středy „rozevírají“ / „svírají“ větve až o ±4°. |
-| `rms` | růst | `growth += dt · speed · (0,15 + 0,6 · rms)` | Tvar se postupně dokreslí, hlasitěji = rychleji. |
+| `rms` | růst | `growth += dt · speed · (0,15 + 0,6 · s · rms)` | Tvar se postupně dokreslí, hlasitěji = rychleji. |
 | `high` | tok barev | `shift += dt · speed · (20 + 300·s·high)` | Výšky rozproudí barevný gradient. |
 | `centroid` | vítr | `nápor = sway · (0,3 + s·centroid)`; větve: výkyv `nápor · sin(fáze)`, fáze `+= dt·1,5·speed`; bez větví: vlna `wave(0,004 · nápor)` | „Jasnější“ zvuk = silnější vítr. |
 | `onset` | – | (Visualizer) | Jen záblesk. |
-| `energy` | náboj | rychlost, jas, stopy (Visualizer); čáry 2 px při `lift > 0,25`; rotace stop `1·speed·(1 + lift)` | Gradace = rychlejší, jasnější, silnější čáry, rychleji se točící stopy. |
+| `energy` | náboj | rychlost, jas, stopy (Visualizer); čáry 2 px při `lift > 0,25`, zpět na 1 px až pod 0,20 (hystereze, jinak tloušťka na hranici cukala); rotace stop `1·speed·(1 + lift)` | Gradace = rychlejší, jasnější, silnější čáry, rychleji se točící stopy. |
 | `energy` | hloubka rekurze | `hloubka = max(1; max − 4 · min(1; d) · (1 − energy))`, energie vyhlazená τ = 1 s | Posuvník „Max. hloubka rekurze“ je strop: gradace = plná hloubka, běžná hlasitost ~ o 2 úrovně méně, ticho o 4. Při vlivu dynamiky 0 vždy maximum. |
 
 **Hloubka a prolínání:** plynulá hloubka se zaokrouhlí s **hysterezí** (nová úroveň až při odchylce
@@ -1056,7 +1064,7 @@ pyo v C se seznamy seznamů spadne.
 
 ## 12. Testy (samokontroly)
 
-Každý modul v `src/` má vestavěnou samokontrolu (spouští se ze složky `src`):
+Každý modul v `src/` kromě `gui.py` má vestavěnou samokontrolu (spouští se ze složky `src`):
 
 ```bash
 python fractal.py      # iterace, pevný bod, předčasné ukončení, paleta a obarvení
@@ -1117,8 +1125,8 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
   a Windows se funkce slušně vypne (aplikace hraje na výstup zvolený při startu); ani
   `bring_to_front` tam nic nedělá. Aplikace byla testovaná jen na macOS.
 - **Analýza celé skladby proběhne při načtení** (kurzor „čekejte“). U 3min MP3 trvá
-  dekódování ~0,2 s a analýza 5min skladby ~0,2 s; úplně první MP3 po spuštění aplikace se ale
-  načítá ~3 s, protože se startuje dekodér uvnitř pyo. Výhodou je přesná synchronizace
+  dekódování ~0,4 s, u 6min ~0,8 s, a analýza 5min skladby ~0,4 s (změřeno na M3; ani první
+  MP3 po spuštění není pomalejší). Výhodou je přesná synchronizace
   a nekauzální vyhlazení bez zpoždění. Živý vstup (mikrofon)
   proto aplikace nepodporuje – pyo slouží k dekódování, ekvalizéru a přehrávání.
 - **Zpoždění zvukového výstupu** (Bluetooth sluchátka ~150–250 ms) aplikace sama nezjistí

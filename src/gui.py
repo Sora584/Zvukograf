@@ -116,7 +116,7 @@ class MainFrame(wx.Frame):
         self.shares = np.full(3, 1 / 3, np.float32)
         self.gains = (1.0, 1.0, 1.0)
         self.duration, self.name = 1.0, "(žádný zvuk)"
-        self.fps_avg = float(self.fps)
+        self.dt_avg = 1 / self.fps  # prumerna doba snimku (fps = 1 / prumer; prumer 1/dt by pri kolisani nadsazoval)
         self.latest, self.paint_pending, self.closing = None, False, False
 
         self.canvas = Canvas(self, self)
@@ -506,11 +506,11 @@ class MainFrame(wx.Frame):
                                  f"{int(self.duration) // 60}:{int(self.duration) % 60:02d}")
         state = "▶" if self.playing else "⏸"
         rec = "  ● REC" if self.writer else ""
-        self.fps_avg += 0.05 * (1 / max(dt, 1e-3) - self.fps_avg)
+        self.dt_avg += 0.05 * (min(dt, 1.0) - self.dt_avg)
         bpm = f"  {self.vis.tempo:.0f} BPM" if self.vis.tempo else ""
-        q = self.vis.scenes["julia"].quality if self.vis.params["mode"] == "julia" else 1.0
+        q = self.vis.scenes["julia"].used if self.vis.params["mode"] == "julia" else 1.0  # skutecne pocitana
         self.status.SetStatusText(f"{state} {self.name}{bpm}  {pos:6.1f} / {self.duration:.1f} s   "
-                                  f"{self.fps_avg:4.0f} fps  kvalita {q:.0%}{rec}")
+                                  f"{1 / max(self.dt_avg, 1e-3):4.0f} fps  kvalita {q:.0%}{rec}")
 
     def follow_output_device(self):
         """Po zmene vychoziho vystupu (sluchatka, Bluetooth, AirPlay) restartuje pyo server

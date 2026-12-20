@@ -16,6 +16,7 @@ def attractor(c):
     Pro w = z − z* plati f(z) − z* = w·(w + 2z*), takze pro |w| < 1 − |2z*| se |w| kazdou
     iteraci zmensi: bod v tom kruhu zustane navzdy uvnitr mnoziny. Kdyz |2z*| ≥ 1, pevny bod
     nepritahuje a vraci se None (u c = μ/2 − μ²/4 je z* = μ/2, tedy |μ| < 1).
+    Pevny bod a jeho multiplikator f'(z*) = 2z*: Milnor 2006; odhad kruhu je vlastni (elementarni).
     """
     z = (1 - np.sqrt(1 - 4 * complex(c))) / 2
     rho = 1 - abs(2 * z)
@@ -24,6 +25,9 @@ def attractor(c):
 
 def orbits(z, c, max_iter, early=True):
     """Iteruje body z: vrati hladky pocet iteraci (-1 = bod neunikl, vnitrek) a min |z|² drahy.
+
+    Algoritmus doby uniku (|z| > 2, Peitgen & Saupe 1988), hladky pocet n + 1 − log2(ln|z|)
+    (Vepstas 1997), nejmensi |z| drahy = orbit trap s pasti v bode 0 (Carlson 1999).
 
     `early` ukonci vypocet bodu, ktere vstoupily do kruhu kolem pritahujiciho bodu (viz attractor).
     """

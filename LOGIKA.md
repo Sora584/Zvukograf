@@ -317,7 +317,7 @@ Vrací `(obraz, maska outside, otáčení stop 0)`.
 | úhel větví | `angle_předlohy + 8·s·(e(mid, 0,2) − 0,5)` |
 | fáze větru | `wind += dt·1,5·speed` |
 | síla větru | `gust = sway·(0,3 + s·e(centroid, 0,25))` |
-| růst | `growth = min(1, growth + dt·speed·(0,15 + 0,6·e(rms, 0,1)))` |
+| růst | `growth = min(1, growth + dt·speed·(0,15 + 0,6·s·e(rms, 0,1)))` |
 | pulz velikosti | `pump = 0,95 + 0,1·s·e(bass, 0,1, attack 0,05)` |
 | posun barev | `shift += dt·speed·(20 + 300·s·e(high, 0,15))` |
 | plynulá hloubka | `d_h = max(1, depth − 4·min(1, d)·(1 − e(energy, 1,0, attack 1,0)))` |
@@ -542,7 +542,7 @@ Všechny objekty se drží v `ALIVE`, jinak by je uklidil garbage collector a py
 
 ## 9. Samotesty
 
-Každý modul má samotest spustitelný přímo (`python src/<modul>.py`). Testy ověřují chování, ne implementaci:
+Každý modul kromě GUI má samotest spustitelný přímo (`python src/<modul>.py`). Testy ověřují chování, ne implementaci:
 
 | Modul | Co se ověřuje |
 |---|---|

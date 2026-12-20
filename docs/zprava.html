@@ -28,6 +28,9 @@
   .shots img { width: 100%; display: block; border-radius: 2pt; }
   .k { font-weight: 600; }
   svg text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .refs { font-size: 7.6pt; line-height: 1.3; columns: 2; column-gap: 14pt; text-align: left; hyphens: manual; }
+  .refs p { margin: 0 0 1.6pt; padding-left: 16pt; text-indent: -16pt; break-inside: avoid; }
+  .rn { display: inline-block; width: 16pt; text-indent: 0; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -35,19 +38,19 @@
 <h1>Zvukograf</h1>
 <p class="sub">Procedurální generování grafiky (fraktály, L-systémy) na základě zvukového samplu a vstupů uživatele<br>
 Semestrální práce z předmětu Multimédia · Python 3.13, pyo, numpy, OpenCV, wxPython<br>
-Autoři: ‹Jméno Příjmení›, ‹Jméno Příjmení›</p>
+Autoři: Viktorie Štědrá, Marek Todt</p>
 
 <h2>1. Záměr a inspirace</h2>
 <p>Cílem bylo vytvořit aplikaci, která ze zvukového samplu „vypěstuje“ obraz. Zvuk se přehrává přes vlastní
-ekvalizér a současně se z něj počítají příznaky (hlasitost, energie basů, středů a výšek, spektrální těžiště, údery,
+ekvalizér a současně se z něj počítají příznaky (hlasitost, síla basů, středů a výšek, spektrální těžiště, údery,
 dynamika skladby a tempo). Ty v reálném čase mění parametry dvou klasických procedurálních generátorů: fraktálu
-<b>Juliovy množiny</b> a <b>L-systémů</b> (rostliny, Kochova vločka, dračí křivka, Sierpińského trojúhelník).
+<b>Juliovy množiny</b> [1] a <b>L-systémů</b> [2] (rostliny, Kochova vločka [3], dračí křivka [4], Sierpińského trojúhelník [5]).
 Uživatel vzhled průběžně ovlivňuje posuvníky, myší přímo v obraze a ekvalizérem, který mění zvuk i obraz zároveň.</p>
-<p><b>Inspirace:</b> hudební vizualizéry typu MilkDrop / projectM (efekt „stop“ – předchozí snímek se pootočí,
+<p><b>Inspirace:</b> hudební vizualizéry typu MilkDrop / projectM [6] (efekt „stop“ – předchozí snímek se pootočí,
 přiblíží a ztlumí, takže obraz za hudbou „teče“), kniha P. Prusinkiewicze a A. Lindenmayera <i>The Algorithmic
-Beauty of Plants</i> (1990), ze které pocházejí použité gramatiky rostlin, a animace Juliových množin s plynule se
+Beauty of Plants</i> (1990) [7], ze které pocházejí použité gramatiky rostlin, a animace Juliových množin s plynule se
 pohybujícím parametrem <i>c</i>. Ze cvičení vychází syntéza demo samplu (kopák z obálek <code>TrigEnv</code>)
-a kombinace pyo + wxPython + OpenCV.</p>
+a kombinace pyo [8] + wxPython + OpenCV [9].</p>
 
 <h2>2. Teoretický návrh</h2>
 <figure>
@@ -113,26 +116,26 @@ je scéně; čárkovaně fialově zpětná vazba předchozího snímku.</figcapt
 
 <h3>2.1 Analýza zvuku</h3>
 <p>Po načtení se sample převede na mono a rozdělí na rámce s krokem <i>sr / fps</i> (jeden rámec = jeden snímek),
-Hannovo okno 2048 vzorků je centrované na čas snímku a spektrum se počítá po blocích 1024 rámců (dlouhá skladba nezabere
-gigabajty paměti). Z |FFT| vzniká <b>rms</b> (hlasitost), průměrná energie pásem <b>bass</b> 20–250 Hz, <b>mid</b>
-250–4000 Hz, <b>high</b> 4–16 kHz a <b>centroid</b> Σ f·|X(f)| / Σ |X(f)| (jas zvuku). Údery hledá <b>spektrální tok</b>
-logaritmovaného spektra log(1 + k·|X|) (součet kladných změn mezi rámci; logaritmus nedá tichým úderům zaniknout,
+Hannovo okno [10] 2048 vzorků je centrované na čas snímku a spektrum (FFT [11], STFT [12]) se počítá po blocích 1024 rámců (dlouhá skladba nezabere
+gigabajty paměti). Ze vzorků rámce vzniká <b>rms</b> (hlasitost), z |FFT| průměrná amplituda pásem <b>bass</b> 20–250 Hz, <b>mid</b>
+250–4000 Hz, <b>high</b> 4–16 kHz a <b>centroid</b> Σ f·|X(f)| / Σ |X(f)| (jas zvuku) [13]. Údery hledá <b>spektrální tok</b> [14]
+logaritmovaného spektra log(1 + k·|X|) [12] (součet kladných změn mezi rámci; logaritmus nedá tichým úderům zaniknout,
 mírná komprese k = 20/N je nezpožďuje): úder je lokální maximum toku v okolí ±60 ms, které o 0,12 převyšuje klouzavý
-průměr za 0,5 s. Síla úderu se měří vůči mediánu posledních ~8 úderů a obálka <b>onset</b> na ni skočí a klesá
+průměr za 0,5 s [15]. Síla úderu se měří vůči mediánu posledních ~8 úderů a obálka <b>onset</b> na ni skočí a klesá
 s τ = 0,2 s. Příznaky se normují podle 95. percentilu a vyhladí jednopólovým filtrem s časovou konstantou v sekundách
-(stejná odezva při libovolném fps). <b>energy</b> je pomalá dynamika: rms vyhlazené dopředu i pozpátku (τ = 0,7 s,
+(stejná odezva při libovolném fps; rychlý náběh, pomalý pokles jako u kompresoru [16]). <b>energy</b> je pomalá dynamika: rms vyhlazené dopředu i pozpátku [17] (τ = 0,7 s,
 skladba je známá celá, takže křivka nezaostává), v dB vůči mediánu skladby (= 0,5), dělené rozsahem 5.–95. percentilu,
 nejméně však 20 dB – skladba bez gradací zůstane klidná.</p>
-<p><b>Tempo</b>: autokorelace jemné obálky nástupů (krok ≈ 11 ms, 60–250 BPM, log-normální váha kolem 120 BPM,
-parabolická interpolace) dá přesnou periodu, ale nerozliší polovinu od dvojnásobku. Oktávu proto určí medián
-rozestupů silných úderů v pásmu basy (kopáky; hi-haty v něm nejsou) – na 9 testovacích skladbách vyšlo správně demo
+<p><b>Tempo</b>: autokorelace obálky nástupů (pevný krok ≈ 23 ms nezávislý na fps, 60–250 BPM, log-normální váha kolem 120 BPM [18],
+parabolická interpolace [19]) dá přesnou periodu, ale nerozliší polovinu od dvojnásobku. Oktávu proto určí medián
+rozestupů silných úderů v pásmu basy (vlastní heuristika; kopáky, hi-haty v něm nejsou) – na 9 testovacích skladbách vyšlo správně demo
 120, psytrance 174 i uptempo 200 BPM. Analýza proběhne jednou při načtení, za běhu se jen indexuje podle pozice
 přehrávání, takže obraz je synchronní se zvukem.</p>
 
 <h3>2.2 Ekvalizér – operace nad zvukovým signálem</h3>
-<p>Přehrávaná skladba prochází trojpásmovým <b>crossoverem Linkwitz-Riley 4. řádu</b> (dva Butterworthovy biquady
+<p>Přehrávaná skladba prochází trojpásmovým <b>crossoverem Linkwitz-Riley 4. řádu</b> [20] (dva Butterworthovy biquady [21]
 <code>Biquadx</code>, Q = 0,707) v 250 Hz a 4 kHz – přesně pásma analýzy. Každé pásmo má zisk −24 (vypnuto) až
-+12 dB a pásma se sečtou. Součet LR dolní a horní propusti je všepropustný filtr, proto basa projde ještě stejným
++12 dB a pásma se sečtou. Součet LR dolní a horní propusti je všepropustný filtr [22], proto basa projde ještě stejným
 dělením ve 4 kHz: všechna pásma mají stejný fázový posun a při 0 dB je odezva rovná (změřeno: odchylka &lt; 0,5 dB
 v 40 Hz–16 kHz, vypnutá basa &lt; −30 dB). Aby obraz odpovídal tomu, co je slyšet, příznaky bass/mid/high se
 násobí zisky svých pásem (s měkkým omezením místo ořezu, aby se projevilo i zesílení silného pásma) a rms a onset celkovým ziskem <span style="white-space:nowrap">√(Σ podíl<sub>i</sub>·g<sub>i</sub>²)</span> podle podílů výkonu pásem
@@ -140,14 +143,14 @@ ve skladbě – ztlumené basy zmizí ze zvuku i z obrazu.</p>
 
 <h3>2.3 Juliova množina</h3>
 <p>Pro každý pixel <i>z₀</i> se iteruje <i>z<sub>n+1</sub> = z<sub>n</sub>² + c</i>, dokud |z| &gt; 2 nebo se
-nedosáhne maxima iterací. Barva je dána hladkým počtem iterací <i>n + 1 − log₂(log|z|)</i> přes paletu OpenCV
+nedosáhne maxima iterací (algoritmus doby úniku [23]). Barva je dána hladkým počtem iterací <i>n + 1 − log₂(log|z|)</i> [24] přes paletu OpenCV
 s lineární interpolací mezi jejími 256 barvami (bez schodů v přechodech); vnitřek má barvu okraje ztmavenou podle
-nejmenšího |z| na dráze (orbit trap). Paleta se posouvá „tam a zpět“, protože palety OpenCV nejsou cyklické.
-Parametr <i>c</i> obíhá po okraji hlavní kardioidy Mandelbrotovy množiny, <i>c = μ/2 − μ²/4</i>, <i>μ = r·e<sup>iθ</sup></i>:
-tam je množina souvislá nebo těsně za hranicí, a proto vždy členitá. Výpočet je vektorizovaný v numpy, díky
-středové souměrnosti se počítá jen horní polovina obrazu, rozdělená mezi 4 procesy. Pro |μ| &lt; 1 má zobrazení
-přitahující pevný bod <i>z* = μ/2</i> a z <i>f(z) − z* = w(w + μ)</i>, <i>w = z − z*</i>, plyne, že bod v kruhu
-|w| &lt; 1 − |μ| už jistě neunikne – jeho výpočet se ukončí (bitově stejný výsledek, při 500 iteracích až 9× rychleji).
+nejmenšího |z| na dráze (orbit trap [25]). Paleta se posouvá „tam a zpět“, protože palety OpenCV nejsou cyklické.
+Parametr <i>c</i> obíhá po okraji hlavní kardioidy Mandelbrotovy množiny [26, 27], <i>c = μ/2 − μ²/4</i>, <i>μ = r·e<sup>iθ</sup></i>:
+tam je množina souvislá nebo těsně za hranicí, a proto vždy členitá. Výpočet je vektorizovaný v numpy [28], díky
+středové souměrnosti (<i>f(−z) = f(z)</i>) se počítá jen horní polovina obrazu, rozdělená mezi 4 procesy. Pro |μ| &lt; 1 má zobrazení
+přitahující pevný bod <i>z* = μ/2</i> [27] a z <i>f(z) − z* = z² − z*² = w(w + μ)</i>, <i>w = z − z*</i>, plyne, že bod v kruhu
+|w| &lt; 1 − |μ| už jistě neunikne – jeho výpočet se ukončí (počty iterací bitově stejné, stínování vnitřku téměř; při 500 iteracích až 9× rychleji).
 Rozlišení výpočtu se řídí <b>adaptivně</b> dobou snímku (40–100 %), aby se držel rozpočet 60 fps; měřítko se pomalu
 přizpůsobuje, aby množina vyplnila 85 % obrazu (velikost se měří z malého náhledu v pevném měřítku, takže funguje i
 při přiblížení). Vzhled je v <i>r</i> silně nelineární (0,90–0,99 hladký blok, nad 1,0 dendrity, spirály, prach);
@@ -155,8 +158,8 @@ tabulka <code>JULIA_R</code>, změřená na hladkém počtu iterací nezávisle 
 <i>r</i> tak, aby stejný krok dal stejnou změnu obrazu.</p>
 
 <h3>2.4 L-systémy</h3>
-<p>L-systém je paralelní přepisovací gramatika: axiom se <i>n</i>-krát přepíše podle pravidel (např. rostlina
-<code>X → F+[[X]-X]-F[-FX]+X</code>, <code>F → FF</code>). Řetězec interpretuje <b>želví grafika</b>
+<p>L-systém je paralelní přepisovací gramatika [2, 7]: axiom se <i>n</i>-krát přepíše podle pravidel (např. rostlina
+<code>X → F+[[X]-X]-F[-FX]+X</code>, <code>F → FF</code>, podle [7]). Řetězec interpretuje <b>želví grafika</b> [29]
 (<code>F</code>/<code>G</code> krok s čarou, <code>f</code> bez čáry, <code>+</code>/<code>-</code> otočení o δ,
 <code>[</code>/<code>]</code> větvení). Úsečky se přizpůsobí plátnu a vykreslí s antialiasingem a gradientem podél
 pořadí kreslení (128 odstínů). Vítr vychyluje úhel úměrně hloubce větve; u předloh bez větví putuje podél křivky vlna
@@ -165,19 +168,19 @@ kolmá na její směr.</p>
 <h3>2.5 Mapování zvuku na obraz</h3>
 <table>
   <tr><th style="width:12%">Příznak</th><th style="width:50%">Juliova množina</th><th>L-systém</th></tr>
-  <tr><td>bass</td><td>tvar: u = 0,3 + 0,35·s·(bass − 0,6) měkce omezené tanh, r = JULIA_R(u); a „nádech“ měřítka ×(1 + 0,4·tanh(1,5·s·(bass − 0,5)))</td><td>pulz velikosti 0,95–1,05×</td></tr>
+  <tr><td>bass</td><td>tvar: u = 0,3 + 0,35·s·(bass − 0,6) měkce omezené tanh, r = JULIA_R(u); a „nádech“ měřítka ×(1 + 0,4·tanh(1,5·s·(bass − 0,5)))</td><td>pulz velikosti ×(0,95 + 0,1·s·bass)</td></tr>
   <tr><td>centroid</td><td>rychlost proměny tvaru: dθ/dt = rychlost·(0,25 + 0,6·s·centroid)</td><td>síla větru</td></tr>
   <tr><td>mid</td><td>typ tvaru (posun θ) a otáčení roviny</td><td>úhel větvení δ ± 4°·s</td></tr>
   <tr><td>rms</td><td>kontrast obarvení (hlasitě tenká zářící vlákna)</td><td>rychlost „růstu“</td></tr>
   <tr><td>high</td><td>jemnost detailu (vrstevnice, tenčí vlákna) a tok barev</td><td>tok barevného gradientu</td></tr>
-  <tr><td colspan="3"><b>společné:</b> <b>onset</b> = jen záblesk (zesvětlení gammou, nejvýš jednou za 0,3 s, nad 150 BPM
+  <tr><td colspan="3"><b>společné:</b> <b>onset</b> = jen záblesk (zesvětlení gammou přes LUT [30], nejvýš jednou za 0,3 s, nad 150 BPM
   slabší); <b>energy</b> = „náboj“: v gradaci rychlejší animace, plný jas, delší stopy a silnější záblesk (L-systém
-  i tlustší čáry a plnou hloubku rekurze, v tichu až o 4 úrovně menší), tiché pasáže ztmavnou a zpomalí. Každý příznak má v každé scéně jednu roli, aby se efekty nepřetahovaly.</td></tr>
+  i tlustší čáry a plnou hloubku rekurze, v tichu až o 4 úrovně menší), tiché pasáže ztmavnou a zpomalí. Každý příznak má v každé scéně jednu hlavní roli, aby se efekty nepřetahovaly.</td></tr>
 </table>
 <p>Konstanta <i>s</i> je <b>citlivost na zvuk</b>, vliv energie násobí <b>vliv dynamiky</b> <i>d</i>. Zvuk neurčuje
 fáze animace (θ, otočení, posun barev, vítr) přímo, ale jejich rychlost – fáze se integrují, takže skok ve spektru
 nezpůsobí skok tvaru. Ostatní hodnoty se vyhlazují filtrem nezávislým na fps: nástup převezmou téměř hned
-(τ = 0,02 s), pokles dobíhá s τ 0,06–0,4 s. Stopy se slučují maximem, u Julie jen mimo množinu (uvnitř by zůstávali
+(τ = 0,02–0,05 s), pokles dobíhá s τ 0,1–0,4 s (tvar, hloubka a zarámování pomaleji). Stopy (feedback [6]) se slučují maximem, u Julie jen mimo množinu (uvnitř by zůstávali
 „duchové“ starých okrajů), a při zvuku odplouvají ven úměrně energii; jejich parametry se přepočítávají podle délky snímku.</p>
 
 <h2>3. Popis řešení</h2>
@@ -198,7 +201,7 @@ sluchátek sama přepne výstup.</p>
 definice L-systémů – vlastní gramatika bez zásahu do kódu). Demo sample <code>data/demo.wav</code> syntetizuje
 <code>tools/make_demo_sample.py</code> offline serverem pyo (24 s, 120 BPM, klidná pasáž 8–12 s) podle
 popisu skladby v <code>config/demo.json</code>, kde jsou nástroje i efekty zapsané přímo objekty pyo
-(skript dodává jen sekvencer: rytmus, tóny, části) – demo lze upravit bez zásahu do kódu. Každý modul má
+(skript dodává jen sekvencer: rytmus, tóny, části) – demo lze upravit bez zásahu do kódu. Každý modul kromě GUI má
 vestavěnou kontrolu (<code>python src/&lt;modul&gt;.py</code>): detekce úderů, energie, tempo 100/140/200 BPM,
 rovná odezva ekvalizéru, shodný výsledek předčasného ukončení iterací, souměrnost Juliovy množiny, konvergence
 zarámování i při přiblížení, refrakterní doba záblesku.</p>
@@ -206,8 +209,8 @@ zarámování i při přiblížení, refrakterní doba záblesku.</p>
 <div class="shots">
   <figure><img src="screenshot_julia.png" alt="Juliova množina">
     <figcaption>Obr. 2 – Juliova množina (paleta inferno)</figcaption></figure>
-  <figure><img src="screenshot_lsystem.png" alt="L-systém Rostlina">
-    <figcaption>Obr. 3 – L-systém „Rostlina“ s efektem stop a větrem</figcaption></figure>
+  <figure><img src="screenshot_lsystem.png" alt="L-systém Sierpińského trojúhelník">
+    <figcaption>Obr. 3 – L-systém „Sierpińského trojúhelník“ s efektem stop</figcaption></figure>
 </div>
 
 <h2>4. Návod na spuštění</h2>
@@ -224,8 +227,8 @@ python main.py --sample muj_zvuk.mp3                   # jiný sample</pre>
   <tr><th style="width:27%">Prvek / klávesa</th><th style="width:15%">Rozsah</th><th>Význam</th></tr>
   <tr><td>Načíst zvuk… · Přehrát/Pauza · <span class="k">mezerník</span></td><td>soubor</td><td>wav, mp3, aif, flac, ogg; chybný soubor přehrávání nepřeruší; v pauze se vizuál plynule zklidní</td></tr>
   <tr><td>Generátor · <span class="k">1</span> / <span class="k">2</span> · Barevná paleta</td><td>8 palet</td><td>Juliova množina / L-systém; inferno, magma, plasma, twilight, ocean, turbo, hsv, jet</td></tr>
-  <tr><td>Citlivost na zvuk</td><td>0 – 3</td><td>násobí vliv všech zvukových příznaků (0 = jen čas)</td></tr>
-  <tr><td>Vliv dynamiky skladby</td><td>0 – 2</td><td>jak silně gradace/klid mění rychlost, jas, stopy, tloušťku čar a záblesk</td></tr>
+  <tr><td>Citlivost na zvuk</td><td>0 – 3</td><td>násobí vliv zvukových příznaků (energii řídí vliv dynamiky)</td></tr>
+  <tr><td>Vliv dynamiky skladby</td><td>0 – 2</td><td>jak silně gradace/klid mění rychlost, jas, stopy, záblesk a u L-systému hloubku a tloušťku čar</td></tr>
   <tr><td>Rychlost · Podle tempa · 2× tempo</td><td>0 – 3</td><td>rychlost všech pohybů; podle tempa = tempo / 120 BPM (u samplů &lt; 4 s se neurčuje), 2× pro výjimečný omyl odhadu</td></tr>
   <tr><td>Zoom · <span class="k">kolečko myši</span></td><td>0,2 – 4</td><td>přiblížení fraktálu, resp. velikost L-systému</td></tr>
   <tr><td><span class="k">Tažení myší</span> v obraze</td><td>–</td><td>otáčení obrazu kolem středu</td></tr>
@@ -242,6 +245,41 @@ python main.py --sample muj_zvuk.mp3                   # jiný sample</pre>
 <p>Stavový řádek ukazuje sample, tempo, pozici, skutečné fps a kvalitu výpočtu. Vlastní L-systém se přidá do sekce
 <code>lsystems</code> v konfiguraci (<code>axiom</code>, <code>rules</code>, <code>angle</code>, <code>depth</code>,
 <code>max_depth</code>).</p>
+
+<h2>6. Zdroje</h2>
+<p style="font-size:9pt">Vzorce a algoritmy podle uvedených zdrojů; vlastní jsou tabulka <code>JULIA_R</code> (změřená), odhad oktávy tempa z kopáků, mapování příznaků na obraz a odhad kruhu předčasného ukončení (odvozený v kap. 2.3).</p>
+<div class="refs">
+<p><span class="rn">[1]</span> G. Julia: Mémoire sur l'itération des fonctions rationnelles. <i>J. Math. Pures Appl.</i> (8) 1 (1918), s. 47–245.</p>
+<p><span class="rn">[2]</span> A. Lindenmayer: Mathematical models for cellular interactions in development I, II. <i>J. Theor. Biol.</i> 18(3) (1968), s. 280–299, 300–315.</p>
+<p><span class="rn">[3]</span> H. von Koch: Sur une courbe continue sans tangente, obtenue par une construction géométrique élémentaire. <i>Arkiv för Mat., Astr. och Fysik</i> 1 (1904), s. 681–704.</p>
+<p><span class="rn">[4]</span> C. Davis, D. E. Knuth: Number representations and dragon curves. <i>J. Recreational Math.</i> 3(2–3) (1970), s. 66–81, 133–149.</p>
+<p><span class="rn">[5]</span> W. Sierpiński: Sur une courbe dont tout point est un point de ramification. <i>C. R. Acad. Sci. Paris</i> 160 (1915), s. 302–305.</p>
+<p><span class="rn">[6]</span> R. Geiss: MilkDrop, vizualizér pro Winamp (Nullsoft, 2001); svobodná reimplementace projectM, github.com/projectM-visualizer/projectm.</p>
+<p><span class="rn">[7]</span> P. Prusinkiewicz, A. Lindenmayer: <i>The Algorithmic Beauty of Plants</i>. Springer, 1990, kap. 1 (L-systémy, želví interpretace, gramatiky rostlin).</p>
+<p><span class="rn">[8]</span> O. Bélanger: Pyo, the Python DSP toolbox. <i>Proc. ACM Multimedia 2016</i>, s. 1214–1217.</p>
+<p><span class="rn">[9]</span> G. Bradski: The OpenCV Library. <i>Dr. Dobb's Journal of Software Tools</i>, 2000.</p>
+<p><span class="rn">[10]</span> F. J. Harris: On the use of windows for harmonic analysis with the discrete Fourier transform. <i>Proc. IEEE</i> 66(1) (1978), s. 51–83.</p>
+<p><span class="rn">[11]</span> J. W. Cooley, J. W. Tukey: An algorithm for the machine calculation of complex Fourier series. <i>Math. Comp.</i> 19 (1965), s. 297–301.</p>
+<p><span class="rn">[12]</span> M. Müller: <i>Fundamentals of Music Processing</i>. Springer, 2015, kap. 2 (STFT) a 6 (spektrální novelty s log. kompresí, lokální průměr, tempo).</p>
+<p><span class="rn">[13]</span> G. Tzanetakis, P. Cook: Musical genre classification of audio signals. <i>IEEE Trans. Speech Audio Process.</i> 10(5) (2002), s. 293–302.</p>
+<p><span class="rn">[14]</span> J. P. Bello a kol.: A tutorial on onset detection in music signals. <i>IEEE Trans. Speech Audio Process.</i> 13(5) (2005), s. 1035–1047.</p>
+<p><span class="rn">[15]</span> S. Dixon: Onset detection revisited. <i>Proc. DAFx-06</i>, Montréal, 2006.</p>
+<p><span class="rn">[16]</span> D. Giannoulis, M. Massberg, J. D. Reiss: Digital dynamic range compressor design – a tutorial and analysis. <i>J. Audio Eng. Soc.</i> 60(6) (2012), s. 399–408.</p>
+<p><span class="rn">[17]</span> F. Gustafsson: Determining the initial states in forward-backward filtering. <i>IEEE Trans. Signal Process.</i> 44(4) (1996), s. 988–992.</p>
+<p><span class="rn">[18]</span> D. P. W. Ellis: Beat tracking by dynamic programming. <i>J. New Music Research</i> 36(1) (2007), s. 51–60.</p>
+<p><span class="rn">[19]</span> J. O. Smith III: <i>Spectral Audio Signal Processing</i>. W3K Publishing, 2011, kap. Quadratic Interpolation of Spectral Peaks.</p>
+<p><span class="rn">[20]</span> S. H. Linkwitz: Active crossover networks for noncoincident drivers. <i>J. Audio Eng. Soc.</i> 24(1) (1976), s. 2–8.</p>
+<p><span class="rn">[21]</span> R. Bristow-Johnson: <i>Audio EQ Cookbook</i> (vzorce biquad filtrů). W3C Working Group Note, 2021, w3.org/TR/audio-eq-cookbook.</p>
+<p><span class="rn">[22]</span> D. Bohn: <i>Linkwitz-Riley Crossovers: A Primer</i>. RaneNote 160, Rane Corp., 2005.</p>
+<p><span class="rn">[23]</span> H.-O. Peitgen, D. Saupe (ed.): <i>The Science of Fractal Images</i>. Springer, 1988.</p>
+<p><span class="rn">[24]</span> L. Vepstas: <i>Smooth Shading for the Mandelbrot Exterior</i>. 1997, linas.org/art-gallery/escape/smooth.html.</p>
+<p><span class="rn">[25]</span> P. W. Carlson: Two artistic orbit trap rendering methods for Newton M-set fractals. <i>Computers &amp; Graphics</i> 23(6) (1999), s. 925–931.</p>
+<p><span class="rn">[26]</span> B. B. Mandelbrot: Fractal aspects of the iteration of z ↦ λz(1−z) for complex λ and z. <i>Ann. N. Y. Acad. Sci.</i> 357 (1980), s. 249–259.</p>
+<p><span class="rn">[27]</span> J. Milnor: <i>Dynamics in One Complex Variable</i>. 3. vyd., Princeton University Press, 2006.</p>
+<p><span class="rn">[28]</span> C. R. Harris a kol.: Array programming with NumPy. <i>Nature</i> 585 (2020), s. 357–362.</p>
+<p><span class="rn">[29]</span> H. Abelson, A. diSessa: <i>Turtle Geometry</i>. MIT Press, 1981.</p>
+<p><span class="rn">[30]</span> R. C. Gonzalez, R. E. Woods: <i>Digital Image Processing</i>. 4. vyd., Pearson, 2018 (gamma transformace, převodní tabulka, interpolace).</p>
+</div>
 
 </body>
 </html>

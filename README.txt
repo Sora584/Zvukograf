@@ -26,7 +26,7 @@ tools/calibrate_julia.py   změření tabulky JULIA_R (python tools/calibrate_ju
 docs/zprava.pdf            závěrečná zpráva (záměr, návrh, řešení, návod, parametry)
 docs/zprava.html           zdroj zprávy (PDF z něj: Chrome → Tisk → Uložit jako PDF)
 docs/screenshot_*.png      snímky běžící aplikace (oba generátory)
-docs/nahled_*.mp4          videonáhledy vyrenderované aplikací (bez zvukové stopy)
+docs/nahled_*.mp4          videonáhledy vyrenderované aplikací (výchozí nastavení, se zvukem demo skladby)
 
 Spuštění
 --------

@@ -48,7 +48,7 @@ Python 3.13 + knihovny numpy, opencv-python, pyo, wxPython (viz requirements.txt
 Ovládání (podrobně v docs/zprava.pdf)
 ------------------------------------
 Mezerník  přehrát / pauza          1 / 2   Juliova množina / L-systém
-S         uložit PNG do output/    R       spustit / zastavit nahrávání MP4 do output/
+S         uložit PNG do output/    R       nahrávání MP4 do output/ (bez zvuku)
 H         schovat / zobrazit panel nastavení (také tlačítko ▶/◀ u okraje panelu)
 Myš       kolečko nad obrazem = zoom, tažení = otáčení obrazu
 Časová stopa pod obrazem ukazuje pozici ve skladbě; kliknutím nebo tažením se přetáčí.
@@ -66,7 +66,7 @@ palety a předlohy L-systému; posuvníky citlivost na zvuk, vliv dynamiky, rych
 iterace, max. hloubka rekurze, vítr; ekvalizér Basy / Středy / Výšky (vyp., −23 až +12 dB, mění zvuk
 i obraz) a tlačítko „Rovně“; hlasitost a zpoždění obrazu za zvukem; zaškrtávátko „Ukazatele
 zvukových příznaků“ (překryv s hodnotami rms, bass, mid, high, cent, onse, ener);
-tlačítka Uložit PNG, Nahrávat a „↺ Výchozí nastavení“ (vrátí parametry na hodnoty z konfigurace).
+tlačítka Uložit PNG, Nahrávat (MP4 jen s obrazem, bez zvuku) a „↺ Výchozí nastavení“ (vrátí parametry na hodnoty z konfigurace).
 Hloubku rekurze L-systému řídí energie skladby: posuvník „Max. hloubka rekurze“ je strop,
 v gradaci se kreslí plná hloubka, v tichých pasážích až o 4 úrovně méně (přechod se prolne).
 Vlastní L-systémy lze přidat do config/default.json (axiom, rules, angle, depth, max_depth).

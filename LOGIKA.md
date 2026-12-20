@@ -295,16 +295,18 @@ vizuální změny.
 | 8 | μ, c | `μ = min(radius(bass, s), 1 − 0,04·cusp)·e^(iφ)`, `c = μ/2 − μ²/4` |
 | 9 | otáčení | `rot += dt·speed·0,5·s·mid·max(0,1; 1 + 1,6·lift)` |
 | 10 | detail | `detail = tanh(s·high)` |
-| 11 | gamma | `clip(0,7 − 0,35·s·e(rms, 0,2) − 0,2·detail, 0,25, 0,8)` |
+| 11 | gamma | `max(0,7 − 0,35·s·e(rms, 0,2) − 0,2·detail, 0,25)` |
 | 12 | nádech | `breathe = 1 + 0,4·tanh(1,5·s·(bass − 0,5))` |
 | 13 | zarámování | `extent = julia_extent(c, rot + turn, w/h, iterace)`. Při `extent > 0`: `want = clip(0,85/extent, 0,5, 3)`, `fit = exp(e(fit, ln want, 1,5, attack 1,5))` |
-| 14 | rozlišení | `q = round(quality/0,05)·0,05`, mřížka `max(16, w·q) × max(16, h·q)` |
+| 14 | rozlišení | `q = used` (viz `adapt`), mřížka `max(16, w·q) × max(16, h·q)` |
 | 15 | obraz | `julia(…, zoom·fit·breathe, iterace, shift, pal, rot + turn, gamma, 1,5 + 1,5·detail)`, zvětšení na `w×h` (obraz lineárně, maska nejbližším bodem) |
 
 Vrací `(obraz, maska outside, otáčení stop 0)`.
 
 **`adapt(elapsed, budget)`**: při `budget = None` je `quality = 1`. Jinak
-`want = quality·sqrt(budget/elapsed)` a `quality += 0,3·(clip(want, 0,4, 1) − quality)`.
+`want = used·sqrt(budget/elapsed)` a `quality += 0,3·(clip(want, 0,4, 1) − quality)`.
+Použitá kvalita `used = round(quality/0,05)·0,05` se změní, až když se `quality` od ní vzdálí
+o víc než 0,6 kroku (0,03) – hystereze.
 
 ### 5.3 `LSystemScene`
 
@@ -327,7 +329,7 @@ o víc než 0,65 (hystereze). Pak se stará hloubka 0,6 s prolíná do nové s v
 1. Řetězec z cache `expand(axiom, rules, min(hloubka, max_depth))`.
 2. S větvemi (`[` v řetězci): `turtle(angle, sway = gust·sin(wind))`. Bez větví:
    `wave(turtle(angle), 0,004·gust, 2·wind)`.
-3. `draw_lsystem(growth, zoom·pump, tloušťka 1 + (lift > 0,25), shift, rotate = turn)`.
+3. `draw_lsystem(growth, zoom·pump, tloušťka 2 při `lift > 0,25`, zpět 1 až pod 0,20 (hystereze), shift, rotate = turn)`.
 4. Vrstva s vahou < 1 se ztlumí. Vrstvy se slučují maximem.
 
 Vrací `(obraz, None, otáčení stop 1,0·speed·(1 + lift) °)`. `reset()` začne růst od nuly
@@ -426,7 +428,7 @@ Pro každý snímek:
 - zobrazí snímek na plátně (při nesouladu velikosti ho přeškáluje se zachováním poměru stran);
 - posune časovou stopu, pokud do ní uživatel nezasáhl posledních 0,3 s;
 - nastaví čas;
-- stavový řádek: stav, jméno, BPM, pozice, průměrné fps (`fps += 0,05·(1/dt − fps)`),
+- stavový řádek: stav, jméno, BPM, pozice, fps = 1 / průměrná doba snímku (`dt_avg += 0,05·(dt − dt_avg)`),
   kvalita Julie, `● REC`.
 
 ### 6.4 Přehrávání a pozice
@@ -437,7 +439,7 @@ Pro každý snímek:
 | `toggle_play()` | pauza: `pos0 = position()`, zastaví přehrávač. Přehrát: `player.play(pos0)`, `t0 = teď` |
 | `seek(sec)` | `pos0 = sec`, `t0 = teď`, přehrávač stojí. Hraje-li, spustí se znovu 120 ms po posledním pohybu posuvníku |
 | `load(path)` | s kurzorem čekání: `load_samples`, `analyze`, `estimate_tempo`. Chyba → dialog, dosavadní skladba hraje dál. Jinak pauza, výměna příznaků/tempa/délky, nový `Player` s aktuální hlasitostí a EQ, pozice 0, přepočet rychlosti podle tempa, případně znovu přehrát |
-| `on_close()` | zastaví časovač a vlákno (čeká ≤ 1 s), procesy, záznam, přehrávač a server |
+| `on_close()` | zastaví vlákno vykreslování (čeká ≤ 1 s), procesy, záznam, přehrávač a server |
 
 ### 6.5 Ovládání → parametry
 
@@ -462,7 +464,7 @@ Pro každý snímek:
 | Zpoždění obrazu za zvukem | `latency` | 0–400 ms | příznaky se čtou z `pos − latency` |
 | Ukazatele zvukových příznaků | `meters` | ano/ne | |
 | Uložit PNG [S] | | | `output/zvukograf_RRRRMMDD_HHMMSS.png` |
-| Nahrávat [R] | | | `output/zaznam_RRRRMMDD_HHMMSS.mp4`, pevná velikost a fps |
+| Nahrávat [R] | | | `output/zaznam_RRRRMMDD_HHMMSS.mp4`, pevná velikost a fps, bez zvuku (OpenCV zapisuje jen obraz) |
 | Výchozí nastavení | | | `defaults` z konfigurace, `turn = 0`, panel se postaví znovu |
 
 **Klávesy:** mezerník = přehrát/pauza, `1`/`2` = generátor, `S` = PNG, `R` = záznam,
@@ -543,5 +545,5 @@ Každý modul kromě GUI má samotest spustitelný přímo (`python src/<modul>.
 | `fractal.py` | únik a trap na známých bodech, přitahující bod, předčasné ukončení nemění výsledek, `cycle` bez skoku, interpolace palety, tlumený vnitřek |
 | `generators.py` | rozměry a souměrnost Julie (i otočené, liché rozměry), `julia_extent` pro c = 0, vnitřek podle trapu, Kochova křivka a větvení želvy, spojitá vlna, růst, jas bez přetečení |
 | `audio.py` | údery syntetického signálu při 30 i 60 fps, energie (klid ≈ 0, gradace > 0,8, bez dynamiky ≈ 0,5, bez zpoždění), tempo 100/140/200 BPM, podíly pásem, `apply_eq` a `soft_limit`, rovná odezva EQ, vypnutá basa |
-| `visualizer.py` | zarámování konverguje k 85 %, nezamrzne při zoomu, oddělené vyhlazování scén, hloubka podle energie, hystereze a prolnutí hloubky, refrakterní doba záblesku, adaptivní kvalita |
+| `visualizer.py` | zarámování konverguje k 85 %, nezamrzne při zoomu, oddělené vyhlazování scén, hloubka podle energie, hystereze a prolnutí hloubky, refrakterní doba záblesku, adaptivní kvalita a její hystereze, tloušťka čar bez přepínání |
 | `make_demo_sample.py` (`--check`) | tóny, patterny, odmítnutí chybných vstupů, sestavení celé skladby |

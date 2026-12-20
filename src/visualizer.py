@@ -24,7 +24,7 @@ JULIA_U = np.linspace(0, 1, len(JULIA_R))
 
 
 def open_writer(path, fps, size):
-    """MP4: H.264 (mensi), jinak MPEG-4 Part 2 (OpenCV umi vsude)."""
+    """MP4 jen s obrazem, bez zvuku: H.264 (mensi), jinak MPEG-4 Part 2 (OpenCV umi vsude)."""
     for codec in ("avc1", "mp4v"):
         writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*codec), fps, size)
         if writer.isOpened():

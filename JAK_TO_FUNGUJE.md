@@ -12,7 +12,7 @@ v [`LOGIKA.md`](LOGIKA.md), úprava demo skladby v [`DEMO_NAVOD.md`](DEMO_NAVOD.
 1. [Co aplikace dělá (v kostce)](#1-co-aplikace-dělá-v-kostce)
 2. [Soubory a jejich role](#2-soubory-a-jejich-role)
 3. [Celkový tok dat](#3-celkový-tok-dat)
-4. [Spuštění a dva režimy běhu](#4-spuštění-a-dva-režimy-běhu)
+4. [Spuštění](#4-spuštění)
 5. [Konfigurace – `config/default.json`](#5-konfigurace--configdefaultjson)
 6. [Analýza zvuku – `src/audio.py`](#6-analýza-zvuku--srcaudiopy)
 7. [Generátory grafiky – `src/generators.py` a `src/fractal.py`](#7-generátory-grafiky--srcgeneratorspy-a-srcfractalpy)
@@ -102,7 +102,7 @@ a `fractal.py` (paměť 4 procesů klesla z ~377 MB na ~180 MB).
 | Knihovna | K čemu |
 |---|---|
 | **numpy** | Veškerá matematika: FFT, výpočet fraktálu nad celou mřížkou pixelů najednou, filtry. |
-| **opencv-python (cv2)** | Barevné palety (`applyColorMap` + interpolace `remap`), kreslení čar, rotace/zoom snímků, jas (`LUT`), zápis MP4, ukládání PNG. |
+| **opencv-python (cv2)** | Barevné palety (`applyColorMap`), kreslení čar, rotace/zoom snímků, jas (`LUT`), zápis MP4, ukládání PNG. |
 | **pyo** | Dekódování audio souborů (wav, mp3, aif, flac, ogg), ekvalizér (filtry `Biquadx`) a přehrávání zvuku. |
 | **wxPython** | Okno aplikace, posuvníky, tlačítka, časová stopa, myš, klávesové zkratky. |
 
@@ -257,13 +257,13 @@ se počítá až z hotových vektorů.
 Hodnoty se dělí **95. percentilem** a ořežou na 0..1. Percentil místo maxima znamená, že
 jedna extrémní špička nezmáčkne zbytek skladby k nule.
 
-#### Vyhlazení – `_smooth(x, tau, fps)`
+#### Vyhlazení – `_lowpass(x, tau, fps, follow=False)`
 
 Jednopólový dolnopropustný filtr: `acc += k · (v − acc)`, kde `k = 1 − e^(−1/(fps·τ))`.
 Protože `k` závisí na fps, je odezva **stejná při 30 i 60 fps** (τ je v sekundách, ne ve snímcích).
 
-`_follow(x, release, fps)` je obálkový sledovač: když hodnota roste, převezme ji **hned**,
-a jen pokles vyhladí stejně jako `_smooth`. Obyčejný low-pass by každý nástup (kopák, slabika)
+S `follow=True` je to obálkový sledovač: když hodnota roste, převezme ji **hned**,
+a jen pokles vyhladí. Obyčejný low-pass by každý nástup (kopák, slabika)
 zpozdil zhruba o τ. Používá se pro `rms`, `bass`, `mid` a `high`. Těžiště žádné nástupy nemá,
 proto se vyhlazuje tam i zpět jako energie (bez zpoždění).
 
@@ -681,13 +681,13 @@ z 5,0 na 3,4 při citlivosti 0,69).
 | `bass` | `r` = \|μ\| a velikost | `u = 0,3 + 0,35·s·(bass − 0,6)`, pak `r = JULIA_R(0,5 + 0,5·tanh(2·(u − 0,5)))` (metoda `radius`); zoom `× (1 + 0,4·tanh(1,5·s·(bass − 0,5)))` | **Tvar** „dýchá“: 0,9 = hladký blok, 1,0 = dendrity, nad 1,02 spirály a zářící prach. Kopák množinu „nadechne“ (zvětší), v dropu zůstane větší (0,6–1,4×). |
 | `centroid` | `θ` (úhel) | `θ += dt · speed · (0,25 + 0,6·s·centroid) · (1 + 2·hrot)` | Rychlost proměny tvaru: „jasnější“ zvuk = rychlejší oběh. |
 | `mid` | **typ tvaru** (posun θ) a otočení roviny | `φ = θ + 1,2·tanh(2·s·(mid − 0,5))` (mid vyhlazený 0,6 s nahoru i dolů, aby tvar necukal); `rot += dt · speed · 0,5 · s · mid · spin`, `spin = max(0,1; 1 + 1,6·lift)` | Středy posunou bod na kardioidě až o ±1,2 rad: jiná „rodina“ tvarů (kompaktní dendrit ↔ spirálové laloky). Zároveň množinu otáčejí; dynamika určuje, jak rychle (klid 0,2×, gradace 1,8×). K rotaci se přičte otočení myší. |
-| `rms` | kontrast (`gamma`) | `0,7 − 0,35·s·rms − 0,2·detail`, ořez 0,25–0,8 | Hlasitě = tenká zářící vlákna, potichu = měkčí přechody. |
+| `rms` | kontrast (`gamma`) | `0,7 − 0,35·s·rms − 0,2·detail`, nejméně 0,25 | Hlasitě = tenká zářící vlákna, potichu = měkčí přechody. |
 | `high` | **jemnost detailu** a posun palety | `detail = tanh(s·high)`; vrstevnice `bands = 1,5 + 1,5·detail`, gamma `− 0,2·detail`; `shift += dt · speed · (20 + 120·s·high)` | Výšky přidají vrstevnice a ztenčí vlákna (jemná struktura) a zrychlí tok barev. |
 | `onset` | – | (Visualizer, bod 4) | Úder = krátký záblesk. Nic jiného. |
 | `energy` | – | (Visualizer, body 1, 2, 5, 6 a `spin`) | Celkový „náboj“ obrazu. |
 
-**Hrot kardioidy** (θ ≈ 0, c ≈ 1/4) je parabolický bod. Těsně za ním se množina rozpadne na
-ploché světlé laloky s ostrými pruhy. Proto `hrot = max(0; cos θ)^8`, `r ≤ 1 − 0,04·hrot`
+**Hrot kardioidy** (φ ≈ 0, c ≈ 1/4) je parabolický bod. Těsně za ním se množina rozpadne na
+ploché světlé laloky s ostrými pruhy. Proto `hrot = max(0; cos φ)^8`, `r ≤ 1 − 0,04·hrot`
 a oběh tam jede třikrát rychleji.
 
 **Zarámování:** množina má podle tvaru různou velikost a často zabírala jen ~60 % obrazu, takže
@@ -826,8 +826,8 @@ ne „teď + 1/fps“. Doba renderu se tak nesčítá a průměrně běží pře
 se termín posune na teď (žádné dohánění dávkou snímků).
 
 **Nahrávání**: video má pevné fps, proto se zapíše tolik snímků, kolik odpovídá uplynulému
-reálnému času. Když počítač nestíhá, snímek se zopakuje – **záznam tak nezrychlí a sedí se
-zvukem**. Velikost videa je pevná od začátku nahrávání (při změně okna se snímek přeškáluje).
+reálnému času. Když počítač nestíhá, snímek se zopakuje – **záznam tak nezrychlí a časově
+sedí se skladbou** (samo video zvuk nemá, OpenCV zapisuje jen obraz). Velikost videa je pevná od začátku nahrávání (při změně okna se snímek přeškáluje).
 
 ### `Canvas`
 
@@ -898,7 +898,7 @@ z Finderu, a tak okno zůstávalo za terminálem. Funkce proto přes Cocoa (ctyp
 | **1** | Juliova množina |
 | **2** | L-systém |
 | **S** | uložit PNG |
-| **R** | spustit / zastavit nahrávání MP4 |
+| **R** | spustit / zastavit nahrávání MP4 (bez zvuku) |
 | **H** | schovat / zobrazit panel |
 | šipky | když je vybraný posuvník, ovládají posuvník (zkratky se nespustí) |
 | **kolečko myši** nad obrazem | zoom (×1,1 za krok) |
@@ -929,7 +929,7 @@ z Finderu, a tak okno zůstávalo za terminálem. Funkce proto přes Cocoa (ctyp
 | **Zpoždění obrazu za zvukem** | 0 – 400 ms | 0 | Vyrovná latenci výstupu (Bluetooth sluchátka ~150–250 ms). |
 | **Ukazatele zvukových příznaků** | ano/ne | ano | Sloupce příznaků v rohu. |
 | **Uložit PNG [S]** | – | – | Snímek do `output/`. |
-| **● Nahrávat [R]** | – | – | Video do `output/`. |
+| **● Nahrávat [R]** | – | – | Video do `output/` (bez zvuku). |
 | **↺ Výchozí nastavení** | – | – | Vše zpět na hodnoty z konfigurace. |
 | **▶ / ◀** (úzké tlačítko) | – | – | Schová/zobrazí panel. |
 | **Časová stopa** | – | – | Ukazuje pozici; kliknutím/tažením se přetáčí. |
@@ -1102,7 +1102,9 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
 - hloubka L-systému: gradace = maximum, ticho o 4 méně (nejméně 1), vliv dynamiky 0 = maximum;
   hystereze (3,6 hloubku 3 nezmění, 3,7 ano), prolínání staré a nové hloubky skončí po 0,6 s,
 - záblesk: druhý úder 0,1 s po prvním se nezapálí (refrakterní doba), po 0,5 s ano,
-- adaptivní kvalita: s malým rozpočtem klesne na minimum, bez rozpočtu je plná.
+- adaptivní kvalita: s malým rozpočtem klesne na minimum, bez rozpočtu je plná; v rovnováze mezi
+  dvěma kroky nepřeskakuje (hystereze),
+- tloušťka čar L-systému na hranici náboje (0,25 ± 0,03) nepřepíná.
 
 ---
 
@@ -1158,7 +1160,7 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
 | **BGR** | Pořadí barevných kanálů v OpenCV (modrá, zelená, červená). |
 | **Ekvalizér / crossover** | Rozdělení zvuku na frekvenční pásma (basy, středy, výšky), každé s vlastním ziskem, a jejich součet. |
 | **Linkwitz-Riley filtr** | Dvojice dolní a horní propusti, jejichž součet má rovnou amplitudovou odezvu – pásma se po sečtení nepřekrývají ani nechybí. |
-| **Biquad** | Číslicový filtr 2. řádu (dvě póly, dvě nuly); řazením dvou za sebou vznikne filtr 4. řádu. |
-| **Pevný bod (přitahující)** | Bod z*, který zobrazení nemění (z* = z*² + c); když |2z*| < 1, okolní body se k němu stahují – jsou uvnitř množiny. |
+| **Biquad** | Číslicový filtr 2. řádu (dva póly, dvě nuly); řazením dvou za sebou vznikne filtr 4. řádu. |
+| **Pevný bod (přitahující)** | Bod z*, který zobrazení nemění (z* = z*² + c); když \|2z*\| < 1, okolní body se k němu stahují – jsou uvnitř množiny. |
 | **Adaptivní kvalita** | Rozlišení výpočtu se řídí dobou snímku, aby se udržela snímková frekvence. |
 | **Refrakterní doba** | Minimální čas mezi dvěma záblesky – rychlá hudba tak nepůsobí jako stroboskop. |

@@ -264,7 +264,7 @@ kick  = Disto(Sine(freq=pitch, mul=amp), drive=0.4, slope=0.8)
 Na každý úder tedy výška sklouzne ze 155 Hz (45 + 110) na 45 Hz a hlasitost rychle
 nabíhá a 0,4 s dozvívá. To je klasický syntetický kopák.
 
-**Jak číst dokumentaci pyo** (<http://ajaxsoundstudio.com/pyodoc/>): názvy parametrů
+**Jak číst dokumentaci pyo** (<https://belangeo.github.io/pyo/>): názvy parametrů
 v JSONu jsou přesně jména argumentů konstruktoru třídy. Každý objekt pyo má navíc `mul`
 (násobení, typicky hlasitost) a `add` (přičtení). Díky nim jde z oscilátoru udělat
 modulátor v libovolném rozsahu: `Sine` s `mul: 1500, add: 1800` kmitá mezi 300 a 3300.
@@ -529,5 +529,5 @@ Výchozí hodnoty parametrů jsou v závorce. U každé třídy jde navíc použ
 | `Harmonizer` | `transpo` (−7 půltónů), `feedback` | transpozice (s `"dry": 1`) |
 | `Compress` | `thresh` (−20 dB), `ratio` (2), `risetime`, `falltime` | kompresor (hlavně v masteru) |
 
-Úplný seznam tříd: <http://ajaxsoundstudio.com/pyodoc/api/classes/index.html>.
+Úplný seznam tříd: <https://belangeo.github.io/pyo/api/classes/index.html>.
 Použít jde kterýkoli generátor, efekt i tabulku pyo.

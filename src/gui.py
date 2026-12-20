@@ -1,8 +1,8 @@
 """GUI aplikace (wxPython): obraz, ovladaci panel, prehravani zvuku.
 
-Snimky se pocitaji ve vlastnim vlakne (MainFrame._render_loop), hlavni vlakno wx je jen
-zobrazuje a obsluhuje ovladani, takze posuvniky reaguji plynule i pri narocnem snimku.
-Synchronizace obrazu se zvukem se bere z cteci pozice prehravace (Phasor v audio vlakne pyo).
+Snimky pocita vlastni vlakno (MainFrame._render_loop), hlavni vlakno wx je jen zobrazuje
+a obsluhuje ovladani (posuvniky reaguji i pri narocnem snimku). Synchronizace se zvukem
+z cteci pozice prehravace (Phasor v audio vlakne pyo).
 """
 import math
 import os
@@ -388,8 +388,7 @@ class MainFrame(wx.Frame):
                 self.load(dlg.GetPath())
 
     def position(self):
-        # Hraje-li zvuk, pozice se bere z audio vlakna; podle hodin jen v pauze a behem
-        # odlozeneho spusteni po pretaceni (prehravac tehdy stoji).
+        # pri hrani z audio vlakna; z hodin jen v pauze a pri odlozenem spusteni po pretaceni
         with self.state:
             pos = self.player.position() if self.playing and self.player else None
             if pos is None:
@@ -457,26 +456,23 @@ class MainFrame(wx.Frame):
 
     # ---- vykreslovani (vlastni vlakno)
     def _render_loop(self):
-        """Snimky v pevnem rytmu fps: kazdy termin je absolutni (next += 1/fps), takze se doba
-        renderu ani nepresnost cekani nescitaji. Pri zpozdeni se termin posune na ted
-        (zadne dohaneni davkou snimku)."""
+        """Snimky v pevnem rytmu: absolutni terminy (next += 1/fps), chyby se nescitaji;
+        pri zpozdeni termin = ted (bez dohaneni davkou)."""
         last = next_t = time.perf_counter()
         while not self.stop.is_set():
             now = time.perf_counter()
             dt, last = now - last, now
             with self.state:
                 pos = self.position()
-                # zvuk z vystupu zazni o latenci zarizeni pozdeji, nez ho prehravac spocita
-                # (u kabelu ~ jako snimek obrazu, u Bluetooth sluchatek 0,15–0,25 s); tesne po
-                # spusteni je ve sluchatkach jeste ticho, ne konec skladby (pozice − latence < 0)
+                # zvuk zazni o latenci zarizeni pozdeji (kabel ~ snimek, Bluetooth 0,15–0,25 s);
+                # tesne po spusteni je ve sluchatkach ticho, ne konec skladby (pozice − latence < 0)
                 lat = self.vis.params["latency"]
                 f = features_at(self.feats, pos - lat, self.fps) if self.playing and now - self.t0 >= lat else SILENT
                 f = apply_eq(f, self.gains, self.shares)
             frame = self.vis.render(f, dt)
             with self.state:
                 if self.writer:
-                    # Video ma pevne fps: zapise se tolik snimku, kolik odpovida uplynulemu casu
-                    # (pri poklesu vykonu se snimek zopakuje, zaznam tak nezrychli a sedi se zvukem).
+                    # pevne fps videa: snimku podle uplynuleho casu (pri poklesu se opakuji, sedi se zvukem)
                     due = int((now - self.rec_t0) * self.fps) + 1
                     rec = frame if frame.shape[1::-1] == self.rec_size else cv2.resize(frame, self.rec_size)
                     while self.rec_frames < due:

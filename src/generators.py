@@ -8,12 +8,12 @@ import numpy as np
 
 from fractal import INSIDE_DIM, cycle, orbits, paint, rows
 
-# Iterace Juliovy mnoziny bezi v nekolika procesech (numpy pocita v jednom vlakne a vlakna
-# se o GIL perou). Vic nez 4 procesy uz nezrychli (zmereno na 8 jadrech).
+# Julia v procesech (numpy jede v jednom vlakne, vlakna by se praly o GIL); nad 4 uz nezrychli
+# (zmereno na 8 jadrech).
 _WORKERS = min(4, os.cpu_count() or 1)
 _POOL = None
 VIEW = 1.6        # pri zoomu 1 je videt |Im z| <= 1,6
-SUBPIXEL_BITS = 4  # cary L-systemu se kresli s presnosti 1/16 pixelu
+SUBPIXEL_BITS = 4  # cary L-systemu s presnosti 1/16 px
 SUBPIXEL = 1 << SUBPIXEL_BITS
 
 
@@ -27,23 +27,18 @@ def palette(colormap):
 # ---------------------------------------------------------------- Juliova mnozina
 
 def julia(w, h, c, zoom, max_iter, color_shift, pal, rotate=0.0, gamma=0.5, bands=1.0):
-    """Vykresli Juliovu mnozinu z_{n+1} = z_n^2 + c s hladkym obarvenim, vystup BGR uint8.
+    """Juliova mnozina z -> z² + c, hladce obarvena -> (img BGR, outside: maska 255 = unikl).
 
-    `rotate` otoci rovinu [rad], `gamma` je exponent obarveni (mensi = tenka zarici vlakna),
-    `bands` je pocet pruchodu paletou (tam a zpet) pres rozsah iteraci: vic = zretelne vrstevnice.
-
-    Juliova mnozina je stredove soumerna (z a -z maji stejnou posloupnost |z_n|), proto se
-    pocita jen horni polovina mrizky a spodni je jeji otoceni o 180°. Iterace i obarveni
-    (fractal.color) bezi v procesech.
-
-    Vraci (img, outside): outside je maska uint8 (255 = bod unikl), podle ni se kresli stopy.
+    `rotate` [rad], `gamma` (mensi = tenka zarici vlakna), `bands` pruchodu paletou.
+    Mnozina je stredove soumerna (f(−z) = f(z)): pocita se horni polovina, spodni je ji otocena
+    o 180°. Iterace i obarveni bezi v procesech.
     """
     aspect = w / h
-    hh = (h + 1) // 2  # horni polovina vcetne pripadneho prostredniho radku
+    hh = (h + 1) // 2  # vcetne prostredniho radku
     x = np.linspace(-VIEW * aspect, VIEW * aspect, w, dtype=np.float32) / zoom
     y = np.linspace(-VIEW, VIEW, h, dtype=np.float32)[:hh] / zoom
     start_pool()
-    # kazdy proces dostane kazdy k-ty radek, at maji vsechny zhruba stejne bodu uvnitr mnoziny
+    # proces dostane kazdy k-ty radek: vsechny maji zhruba stejne drahych bodu uvnitr
     k = _WORKERS
     img, inside = np.empty((hh, w, 3), np.uint8), np.empty((hh, w), bool)
     look = [(gamma, bands, color_shift, pal)] * k
@@ -56,11 +51,10 @@ def julia(w, h, c, zoom, max_iter, color_shift, pal, rotate=0.0, gamma=0.5, band
 
 
 def julia_extent(c, rotate, aspect, max_iter, w=96):
-    """Jak daleko od stredu saha mnozina pri zoomu 1 (podil polovicni sirky/vysky obrazu).
+    """Dosah mnoziny od stredu pri zoomu 1 (podil polovicni sirky/vysky).
 
-    Pocita se z maleho nahledu (w × w/aspect bodu) nezavisle na tom, co je prave videt, takze
-    zaramovani reaguje na tvar i pri priblizeni, kdy mnozina presahuje obraz. Do mnoziny se
-    pocita vnitrek a body, ktere unikly az po ctvrtine iteraci (husty okraj, dendrity).
+    Z maleho nahledu nezavisle na zoomu, takze zaramovani reaguje i kdyz mnozina presahuje obraz.
+    Mnozina = vnitrek + body unikle az po ctvrtine iteraci (husty okraj, dendrity).
     """
     h = max(2, round(w / aspect))
     x = np.linspace(-VIEW * aspect, VIEW * aspect, w, dtype=np.float32)
@@ -74,18 +68,16 @@ def julia_extent(c, rotate, aspect, max_iter, w=96):
 
 
 def start_pool():
-    """Vytvori procesy pro julia(). Start procesu trva ~0,4 s, proto ho GUI spousti hned na zacatku
-    (bez cekani), aby probehl soubezne s bootem zvukoveho serveru a ne az pri prvnim snimku."""
+    """Procesy pro julia(). Start ~0,4 s, GUI ho spousti hned (soubezne s bootem zvuku)."""
     global _POOL
     if _POOL is None:
         _POOL = ProcessPoolExecutor(_WORKERS)
         for _ in range(_WORKERS):
-            _POOL.submit(int)  # procesy vznikaji az s prvnimi ulohami
+            _POOL.submit(int)  # procesy vzniknou az s ulohou
 
 
 def stop_pool():
-    """Ukonci procesy. Volat pri zavreni okna: wx na macOS konci aplikaci nativne a automaticky
-    uklid Pythonu (atexit) by se nestihl, procesy by zustaly viset."""
+    """Ukonci procesy pri zavreni okna: wx na macOS konci nativne, atexit by se nestihl."""
     global _POOL
     if _POOL is not None:
         _POOL.shutdown(cancel_futures=True)
@@ -95,8 +87,7 @@ def stop_pool():
 # ---------------------------------------------------------------- L-systemy
 
 def expand(axiom, rules, depth, limit=60000):
-    """Prepise axiom `depth`-krat podle pravidel (paralelni prepis L-systemu: Lindenmayer 1968,
-    Prusinkiewicz & Lindenmayer 1990, kap. 1); delku retezce omezi `limit` (vykon)."""
+    """Paralelni prepis L-systemu `depth`-krat (Lindenmayer 1968; ABOP kap. 1), max `limit` znaku."""
     s = axiom
     for _ in range(depth):
         nxt = "".join(rules.get(ch, ch) for ch in s)
@@ -107,11 +98,10 @@ def expand(axiom, rules, depth, limit=60000):
 
 
 def turtle(s, angle_deg, sway_deg=0.0):
-    """Zelvi grafika: vrati usecky (N, 4) jako x0, y0, x1, y1.
+    """Zelvi grafika -> usecky (N, 4): x0, y0, x1, y1.
 
-    F, G kresli krok, f posune, +/- otoci, [ ] ulozi/obnovi stav (zelvi interpretace podle
-    Prusinkiewicz & Lindenmayer 1990, kap. 1.3 a 1.6; Abelson & diSessa 1981).
-    `sway_deg` pridava k uhlu otoceni vychylku umernou hloubce vetve (efekt vetru).
+    F, G krok s carou, f bez cary, +/- otoceni, [ ] ulozi/obnovi stav (ABOP kap. 1.3 a 1.6;
+    Abelson & diSessa 1981). `sway_deg` = vitr: vychylka umerna hloubce vetve.
     """
     x = y = 0.0
     a = math.pi / 2
@@ -135,11 +125,8 @@ def turtle(s, angle_deg, sway_deg=0.0):
 
 
 def wave(segs, amp, phase, waves=3.0):
-    """Vlna putujici podel souvisle krivky (vitr u L-systemu bez vetvi).
-
-    Body krivky se posunou kolmo k jejimu smeru o amp · sin(2π·waves·s − phase), kde s = 0..1
-    je poloha podel krivky. Sousedni usecky sdileji body, takze krivka zustane spojita.
-    `amp` je podil velikosti obrazce.
+    """Vitr u L-systemu bez vetvi: body se posunou kolmo ke krivce o amp · sin(2π·waves·s − phase),
+    s = 0..1 podel krivky, amp = podil velikosti obrazce. Sdilene body = krivka zustane spojita.
     """
     if len(segs) < 2 or amp == 0:
         return segs
@@ -153,8 +140,7 @@ def wave(segs, amp, phase, waves=3.0):
 
 
 def draw_lsystem(w, h, segs, growth, scale, thickness, color_shift, pal, rotate=0.0, buckets=128):
-    """Vykresli usecky prizpusobene platnu; `growth` 0..1 urcuje podil vykreslenych usecek,
-    `rotate` otoci obrazec kolem stredu [rad]."""
+    """Usecky zarovnane na platno; `growth` 0..1 = podil vykreslenych, `rotate` [rad]."""
     img = np.zeros((h, w, 3), np.uint8)
     count = int(len(segs) * np.clip(growth, 0, 1))
     if count == 0:
@@ -167,13 +153,11 @@ def draw_lsystem(w, h, segs, growth, scale, thickness, color_shift, pal, rotate=
     if rotate:
         cs, sn = math.cos(rotate), math.sin(rotate)
         xy = xy @ np.array([[cs, sn], [-sn, cs]], np.float32)
-    xy[:, 1] *= -1  # osa y obrazovky miri dolu
+    xy[:, 1] *= -1  # y obrazovky dolu
     xy += (w / 2, h / 2)
-    # souradnice v 1/16 pixelu (shift=4): pri pomalem pulzu, vetru a otaceni se cary posouvaji
-    # plynule, zaokrouhleni na cele pixely by je nechalo poskakovat
+    # 1/16 px: pri pomalem pohybu by cele pixely poskakovaly
     lines = (xy.reshape(-1, 2, 2)[:count] * SUBPIXEL).round().astype(np.int32)
-    # barva podle poradi usecky (gradient podel vykresu); po skupinach kvuli rychlosti,
-    # 128 skupin uz na oko splyne v plynuly prechod; 55 = vynechana nejtmavsi cast palety
+    # barva podle poradi usecky, po 128 skupinach (na oko plynule); od 55 = bez nejtmavsich barev
     groups = np.array_split(np.arange(count), min(buckets, count))
     shades = paint(cycle(55 + 200 * np.arange(len(groups)) / max(1, len(groups) - 1) + color_shift), pal)
     for g, color in zip(groups, shades):
@@ -185,22 +169,19 @@ def draw_lsystem(w, h, segs, growth, scale, thickness, color_shift, pal, rotate=
 # ---------------------------------------------------------------- postprocessing
 
 def brighten(img, alpha, gamma):
-    """Jas obrazu: gamma > 1 zesvetli (tmave casti vic nez svetle, nic nepretece do bile
-    a odstin se skoro nezmeni), alpha <= 1 obraz ztlumi (0 = cerna). Jedna tabulka LUT pro vsechny pixely
-    (mocninna gamma transformace, Gonzalez & Woods 2018)."""
+    """Jas pres LUT: gamma > 1 zesvetli tmave casti (bez preteceni, odstin skoro stejny),
+    alpha <= 1 ztlumi (0 = cerna). Mocninna transformace, Gonzalez & Woods 2018."""
     if alpha == 1 and gamma == 1:
         return img
-    # alpha < 0 (dynamika nad 1,67 v tichu) by se v uint8 pretocilo do svetla
+    # alpha < 0 (dynamika > 1,67 v tichu) by se v uint8 pretocilo do svetla
     lut = 255 * min(max(alpha, 0.0), 1.0) * (np.arange(256) / 255) ** (1 / gamma)
     return cv2.LUT(img, lut.round().astype(np.uint8))
 
 
 def feedback(prev, new, trail, rotate_deg, zoom, mask=None):
-    """Stopy: predchozi snimek se pootoci, priblizi, ztlumi a slouci s novym (maximum).
-    Inspirace: zpetna vazba obrazu ve vizualizeru MilkDrop (R. Geiss, 2001) / projectM.
-
-    `mask` (uint8, 0/255) omezi stopy na povolene misto (u Juliovy mnoziny okoli mnoziny):
-    uvnitr tvaru by maximum ze starych snimku zanechavalo „duchy“ predchozich okraju.
+    """Stopy: predchozi snimek pootocit, priblizit, ztlumit a vzit maximum s novym
+    (zpetna vazba jako MilkDrop, R. Geiss 2001 / projectM). `mask` (0/255) omezi stopy, u Julie
+    mimo vnitrek (jinak v nem zustavaji duchove starych okraju).
     """
     if prev is None or trail <= 0 or prev.shape != new.shape:
         return new
@@ -213,7 +194,7 @@ def feedback(prev, new, trail, rotate_deg, zoom, mask=None):
 
 
 def draw_meters(img, feats):
-    """Male sloupcove ukazatele zvukovych priznaku v levem dolnim rohu."""
+    """Sloupcove ukazatele priznaku vlevo dole."""
     h = img.shape[0]
     for i, (name, v) in enumerate(feats.items()):
         x = 12 + i * 46
@@ -225,36 +206,36 @@ def _demo():
     pal = palette(cv2.COLORMAP_INFERNO)
     img, outside = julia(160, 100, complex(-0.8, 0.156), 1.0, 60, 0, pal)
     assert img.shape == (100, 160, 3) and img.any() and outside.shape == (100, 160)
-    assert 0.55 < julia_extent(0, 0, 81 / 51, 40) < 0.7  # c = 0: jednotkovy kruh v ramu ±1,6
+    assert 0.55 < julia_extent(0, 0, 81 / 51, 40) < 0.7  # c = 0: kruh r = 1 v ramu ±1,6
     blob, outside = julia(288, 180, complex(-0.39, 0.59), 1.0, 80, 0, pal)
-    assert len(np.unique(blob[80:100, 134:154].reshape(-1, 3), axis=0)) > 5  # vnitrek podle trapu ruzne
-    assert 0 < (outside == 0).mean() < 1 and blob[outside == 0].max() <= 255 * INSIDE_DIM + 1  # maska = tlumeny vnitrek
-    assert (img == img[::-1, ::-1]).all()  # stredova soumernost
+    assert len(np.unique(blob[80:100, 134:154].reshape(-1, 3), axis=0)) > 5  # stinovany vnitrek
+    assert 0 < (outside == 0).mean() < 1 and blob[outside == 0].max() <= 255 * INSIDE_DIM + 1
+    assert (img == img[::-1, ::-1]).all()  # soumernost
     rot = julia(160, 100, complex(-0.8, 0.156), 1.0, 60, 0, pal, rotate=0.7, gamma=0.3)[0]
-    assert (rot == rot[::-1, ::-1]).all() and (rot != img).any()  # otoceni soumernost zachova
+    assert (rot == rot[::-1, ::-1]).all() and (rot != img).any()
     assert julia(161, 101, 0.3j, 1.3, 40, 7, palette(cv2.COLORMAP_JET))[0].shape == (101, 161, 3)  # liche rozmery
     corners = julia(160, 100, complex(-0.8, 0.156), 1.0, 60, 0, pal, rotate=0.8)[0]
-    assert corners[[0, 0, -1, -1], [0, -1, 0, -1]].any(axis=1).all()  # rohy nejsou cerne (vnitrek)
+    assert corners[[0, 0, -1, -1], [0, -1, 0, -1]].any(axis=1).all()  # rohy nejsou vnitrek
     ramp = paint(np.linspace(100, 101, 8, dtype=np.float32), pal)
-    assert len(np.unique(ramp, axis=0)) > 2  # mezi dvema barvami palety plynuly prechod
-    # Kochova krivka hloubky 1: F-F++F-F -> 4 usecky, konec 3 jednotky nad startem
+    assert len(np.unique(ramp, axis=0)) > 2  # interpolace mezi barvami
+    # Koch hloubky 1: 4 usecky, konec 3 nad startem
     segs = turtle(expand("F", {"F": "F-F++F-F"}, 1), 60)
     assert len(segs) == 4 and np.allclose(segs[-1, 2:], (0, 3), atol=1e-5)
     waved = wave(segs, 0.05, 1.0)
     assert np.allclose(waved[:-1, 2:], waved[1:, :2]) and not np.allclose(waved, segs)  # spojita, posunuta
-    segs = turtle("F[+F]F", 30)  # vetev zacina na konci kmene a miri o 30° vlevo; po ] se kmen vrati
+    segs = turtle("F[+F]F", 30)  # vetev o 30° vlevo z konce kmene, po ] kmen pokracuje
     assert np.allclose(segs[1], (0, 1, math.cos(math.radians(120)), 1 + math.sin(math.radians(120))), atol=1e-5)
     assert np.allclose(segs[2], (0, 1, 0, 2), atol=1e-5)
-    assert turtle("X", 30).shape == (0, 4)  # bez kreslicich znaku zadne usecky
+    assert turtle("X", 30).shape == (0, 4)
     assert draw_lsystem(200, 200, segs, 1.0, 1.0, 1, 0, pal).any()
     assert not draw_lsystem(200, 200, segs, 0.0, 1.0, 1, 0, pal).any()
-    # pod pixel: nepatrna zmena meritka (pulz basy) posune cary plynule, ne skokem o cely pixel
+    # subpixel: drobna zmena meritka posune cary plynule
     a, b = (draw_lsystem(200, 200, segs, 1.0, sc, 1, 0, pal).astype(int) for sc in (1.0, 1.002))
     assert 0 < np.abs(a - b).max() < 200, np.abs(a - b).max()
     flat = np.full((4, 4, 3), 200, np.uint8)
-    assert brighten(flat, 1.0, 2.0)[0, 0, 0] > 200  # zesvetleni bez preteceni pres 255 (uint8)
+    assert brighten(flat, 1.0, 2.0)[0, 0, 0] > 200
     assert brighten(flat, 0.5, 1.0)[0, 0, 0] == 100
-    assert not brighten(flat, -0.2, 1.0).any()  # zaporne alpha = cerna, ne pretoceni do svetla
+    assert not brighten(flat, -0.2, 1.0).any()  # zaporne alpha = cerna
     print("generators.py OK")
 
 

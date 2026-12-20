@@ -18,8 +18,8 @@ import pyo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ACCENTS = {"X": 1.5, "x": 1.0, "o": 0.4, ".": 0.0}  # silny, normalni, slaby uder, pauza
 TRACK_KEYS = {"pattern", "notes", "source", "chain", "volume"}
-# pyo objekt musi v Pythonu zit, dokud ho server pouziva: mezivysledky typu `x * obalka` jinak
-# uklidi garbage collector a server spadne (segfault). Proto se vse vytvorene uklada sem.
+# Vse vytvorene se drzi tady: mezivysledky typu `x * obalka` by jinak uklidil GC a server
+# by spadl (segfault).
 ALIVE = []
 
 

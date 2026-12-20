@@ -1,10 +1,9 @@
 """Kalibrace tabulky JULIA_R (src/visualizer.py) nezavisle na palete a gamme.
 
-Pro |μ| z intervalu 0,90–1,06 se spocita Juliova mnozina c = μ/2 − μ²/4 pres cely obeh θ
-(zaramovana jako v aplikaci na 85 % obrazu) a jeji hladky pocet iteraci n/max_iter (vnitrek = 1).
-Mira zmeny obrazu mezi sousednimi |μ| je prumerny absolutni rozdil techto poli. Tabulka pak
-rozdeli rozsah tak, aby kazdy krok u dostal stejny dil kumulativni zmeny (3/4 vahy) a stejny
-dil |μ| (1/4, at se nepreskoci oblasti, kde se obraz meni jen malo).
+Pro |μ| 0,90–1,06 a 24 uhlu θ spocita mnozinu c = μ/2 − μ²/4 (zaramovanou na 85 % jako
+v aplikaci) a jeji hladky pocet iteraci n/max_iter (vnitrek = 1). Zmena obrazu = prumerny
+|rozdil| poli sousednich |μ|. Kazdy krok u dostane stejny dil kumulativni zmeny (3/4 vahy)
+a stejny dil |μ| (1/4, at se nepreskoci klidne oblasti).
 
     python tools/calibrate_julia.py
 """

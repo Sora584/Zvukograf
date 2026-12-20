@@ -238,7 +238,9 @@ class MainFrame(wx.Frame):
         self._slider("Vítr (výkyv větví °)", "sway", 0, 150, 10)
 
         self._label("— Ekvalizér —")
-        db = lambda v: "vyp." if v <= EQ_OFF_DB else f"{v:+g} dB"  # noqa: E731
+        def db(v):
+            return "vyp." if v <= EQ_OFF_DB else f"{v:+g} dB"
+
         self.eq_sliders = [self._slider(name, key, int(EQ_OFF_DB), 12, on_change=lambda v: self.update_eq(), fmt=db)
                            for key, name in EQ_BANDS]
         self._button("Rovně (0 dB)", self.flat_eq)

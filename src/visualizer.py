@@ -11,8 +11,7 @@ import time
 import cv2
 import numpy as np
 
-from generators import (brighten, draw_lsystem, draw_meters, expand, feedback, julia, julia_extent, palette,
-                        turtle, wave)
+from generators import brighten, draw_lsystem, draw_meters, expand, feedback, julia, julia_extent, palette, turtle, wave
 
 COLORMAPS = {n: getattr(cv2, "COLORMAP_" + ("TWILIGHT_SHIFTED" if n == "twilight" else n.upper()))
              for n in ("inferno", "magma", "plasma", "twilight", "ocean", "turbo", "hsv", "jet")}

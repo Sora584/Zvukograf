@@ -324,13 +324,6 @@ rychlost animace (oprava ručním „2× tempo“). Teď (změřeno na 9 skladb�
 JE TO FAJN 174, uptempo Breaking News 200, ostatní 146–199 BPM – všechny správně.
 Zaškrtávátko „2× tempo“ zůstává pro výjimečné omyly.
 
-### `default_output_id()` (jen macOS)
-
-Přes `ctypes` se zeptá CoreAudio na ID **aktuálního výchozího výstupního zařízení**.
-Důvod: PortAudio (na kterém stojí pyo) načte seznam zařízení jen při startu, takže si samo
-nevšimne připojení sluchátek. Aplikace tohle ID hlídá a při změně restartuje zvukový server
-(viz `follow_output_device` v kap. 9). Na jiných systémech vrací `None` = funkce vypnutá.
-
 ### Ekvalizér – vlastní operace nad zvukovým signálem
 
 Přehrávaná skladba prochází **trojpásmovým crossoverem**. Pásma jsou přesně pásma analýzy
@@ -352,9 +345,7 @@ Přehrávaná skladba prochází **trojpásmovým crossoverem**. Pásma jsou př
   od 40 Hz do 16 kHz, vypnutá basa < −30 dB).
 - Zisky jsou objekty `pyo.SigTo` (plynulá změna za 50 ms), takže posuvník za běhu nelupe.
   Hlasitost i zisky vznikají s každým `play()` a `stop()` je hned uvolní (hodnoty si `Player`
-  pamatuje jako čísla). Po restartu serveru (přepnutí výstupu na sluchátka) staré objekty pyo
-  už nehrají, a kdyby se uvolnily až po restartu, odebraly by ze serveru nové objekty se stejným
-  číslem – hlasitost by dávala 0 a bylo by ticho (ověřuje self-test `audio.py`).
+  pamatuje jako čísla).
 - `eq_gain(db)`: posuvník −24 … +12 dB, nejnižší hodnota = pásmo **vypnuté** (zisk 0).
 
 #### `apply_eq(f, gains, shares)` – ekvalizér v obraze
@@ -816,7 +807,7 @@ Panel nastavení je posuvný (`wx.ScrolledWindow`), aby se vešel i na menší o
 
 | Vlákno | Co dělá |
 |---|---|
-| **hlavní (wx)** | Okno, ovládání, myš, klávesy, zobrazení hotového snímku, hlídání zvukového výstupu (`wx.Timer` 0,5 s). |
+| **hlavní (wx)** | Okno, ovládání, myš, klávesy, zobrazení hotového snímku. |
 | **vykreslování** (`_render_loop`) | Pozice → příznaky → ekvalizér → `vis.render()` → nahrávání; hotový snímek předá hlavnímu vláknu. |
 | **audio (pyo)** | Přehrávání, ekvalizér, pozice Phasoru. |
 | **4 procesy** | Iterace Juliovy množiny. |
@@ -859,12 +850,12 @@ těsně po změně okna, dřív se zbytečně kopíroval každý snímek).
    pyo Server na výchozím výstupním zařízení.
 2. Než se načte zvuk, používá tiché příznaky – **když výchozí sample chybí, aplikace běží dál**.
 3. Sestaví plátno, panel nastavení, tlačítko ▶/◀, časovou stopu, stavový řádek.
-4. Spustí hlídání výstupu a vlákno vykreslování. Výchozí zvuk
+4. Spustí vlákno vykreslování. Výchozí zvuk
    se načte přes `wx.CallAfter` až po zobrazení okna, protože dekódování a analýza chvíli trvají.
 
-Po `Show()` zavolá `bring_to_front()`. Python spuštěný z terminálu není pro macOS běžná aplikace
+Po `Show()` zavolá `frame.Raise()` (wx, okno navrch; na Windows a Linuxu to stačí) a `bring_to_front()`. Python spuštěný z terminálu není pro macOS běžná aplikace
 z Finderu, a tak okno zůstávalo za terminálem. Funkce proto přes Cocoa (ctypes, `objc_msgSend`) zavolá
-`[NSApp activateIgnoringOtherApps:YES]`. Jinde než na macOS nedělá nic.
+`[NSApp activateIgnoringOtherApps:YES]` (samotné `Raise()` na macOS nestačí). Jinde nedělá nic.
 
 ### Měření času a pozice
 
@@ -893,7 +884,6 @@ z Finderu, a tak okno zůstávalo za terminálem. Funkce proto přes Cocoa (ctyp
 | `toggle_record()` | Začne/ukončí nahrávání do `output/zaznam_<čas>.mp4` (bez zvuku). |
 | `toggle_panel()` | Schová/zobrazí panel nastavení; obraz se roztáhne. |
 | `reset_settings()` | Vrátí všechny parametry na `defaults` z konfigurace (i EQ a otočení myší) a postaví panel znovu (přes `CallAfter`, protože se ničí i tlačítko, na které se právě kliklo). |
-| `follow_output_device()` | Při změně výstupu (sluchátka, Bluetooth, AirPlay) zastaví a vypne pyo server, nastaví nové zařízení, znovu ho spustí a **pokračuje ve stejném místě skladby**. Když zařízení ještě není připravené, zkusí to znovu za 0,5 s. |
 | `on_close()` | Uklidí: zastaví vlákno vykreslování, ukončí procesy Juliovy množiny (`stop_pool`; wx na macOS končí nativně a automatický úklid Pythonu by je nechal viset), uzavře rozpracované video, zastaví zvuk a server. |
 
 ---
@@ -1103,9 +1093,7 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
   (oktáva se nesplete),
 - `band_share` a `apply_eq` počítají podíly a zisky správně,
 - **ekvalizér** (pyo offline server, bílý šum): při 0 dB rovná odezva (< 0,5 dB od 40 Hz do 16 kHz),
-  vypnutá basa < −30 dB a středy beze změny,
-- přehrávač hraje i **po restartu serveru** (jako při přepnutí na sluchátka): hlasitost i všechny
-  zisky EQ žijí a výstup není tichý.
+  vypnutá basa < −30 dB a středy beze změny.
 
 **`visualizer.py`** ověřuje:
 - zarámování dokonverguje: množina sahá do 85 % obrazu (± 0,08),
@@ -1122,9 +1110,8 @@ mezi barvami a ořízne rozsah, `cycle` je bez skoku a `color` vrací masku vnit
 
 - **Nahraná videa nemají zvuk** – OpenCV zapisuje jen obraz. Zvuk lze doplnit
   např. `ffmpeg -i video.mp4 -i zvuk.wav -c:v copy -shortest vystup.mp4`.
-- **Automatické přepnutí zvukového výstupu funguje jen na macOS** (CoreAudio). Na Linuxu
-  a Windows se funkce slušně vypne (aplikace hraje na výstup zvolený při startu); ani
-  `bring_to_front` tam nic nedělá. Aplikace byla testovaná jen na macOS.
+- **Zvuk hraje na výstup zvolený při startu**: po připojení sluchátek je potřeba aplikaci
+  spustit znovu. Aplikace byla testovaná jen na macOS.
 - **Analýza celé skladby proběhne při načtení** (kurzor „čekejte“). U 3min MP3 trvá
   dekódování ~0,4 s, u 6min ~0,8 s, a analýza 5min skladby ~0,4 s (změřeno na M3; ani první
   MP3 po spuštění není pomalejší). Výhodou je přesná synchronizace

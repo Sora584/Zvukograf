@@ -15,7 +15,7 @@ import numpy as np
 import pyo
 import wx
 
-from audio import (EQ_OFF_DB, FEATURES, SILENT, Player, analyze, apply_eq, default_output_id, eq_gain,
+from audio import (EQ_OFF_DB, FEATURES, SILENT, Player, analyze, apply_eq, eq_gain,
                    estimate_tempo, features_at, load_samples)
 from generators import start_pool, stop_pool
 from visualizer import COLORMAPS, MODES, Visualizer, open_writer
@@ -101,7 +101,6 @@ class MainFrame(wx.Frame):
         self.server = pyo.Server(duplex=0)
         self.server.setOutputDevice(pyo.pa_get_default_output())
         self.server.boot().start()
-        self.out_dev = default_output_id()
         # Stav prehravani sdileny s vlaknem vykreslovani (to cte pozici, priznaky a zapisuje video).
         self.state = threading.RLock()
         self.player = None
@@ -155,10 +154,6 @@ class MainFrame(wx.Frame):
 
         self.Bind(wx.EVT_CHAR_HOOK, self.on_key)
         self.Bind(wx.EVT_CLOSE, self.on_close)
-        # hlidani vystupniho zarizeni (sluchatka, Bluetooth) v hlavnim vlakne, kazdych 0,5 s
-        self.out_timer = wx.Timer(self)
-        self.Bind(wx.EVT_TIMER, lambda e: self.follow_output_device(), self.out_timer)
-        self.out_timer.Start(500)
         # zvuk se nacte az po zobrazeni okna (analyza trva), do te doby obraz bezi s tichem
         wx.CallAfter(self.load, resolve(args.sample or cfg["sample"]))
         self.stop = threading.Event()
@@ -508,32 +503,8 @@ class MainFrame(wx.Frame):
         self.status.SetStatusText(f"{state} {self.name}{bpm}  {pos:6.1f} / {self.duration:.1f} s   "
                                   f"{1 / max(self.dt_avg, 1e-3):4.0f} fps  kvalita {q:.0%}{rec}")
 
-    def follow_output_device(self):
-        """Po zmene vychoziho vystupu (sluchatka, Bluetooth, AirPlay) restartuje pyo server
-        na nove zarizeni a pokracuje v prehravani ze stejneho mista."""
-        dev = default_output_id()
-        if dev is None or dev == self.out_dev:
-            return
-        with self.state:
-            pos, playing = self.position(), self.playing
-            if self.player:
-                self.player.stop()
-            try:
-                self.server.stop()
-                self.server.shutdown()  # az po shutdown PortAudio znovu nacte seznam zarizeni
-                self.server.setOutputDevice(pyo.pa_get_default_output())
-                self.server.boot().start()
-            except Exception as exc:  # zarizeni jeste neni pripravene -> zkusi se znovu za 0,5 s
-                self.status.SetStatusText(f"Zvukový výstup nelze přepnout: {exc}")
-                return
-            self.out_dev = dev
-            if playing:
-                self.pos0, self.t0 = pos, time.perf_counter()
-                self.player.play(pos)
-
     def on_close(self, e):
         self.closing = True
-        self.out_timer.Stop()
         self.stop.set()
         self.thread.join(1.0)
         stop_pool()
@@ -565,6 +536,8 @@ def bring_to_front():
 
 def run(cfg, args, resolve):
     app = wx.App()
-    MainFrame(cfg, args, resolve).Show()
+    frame = MainFrame(cfg, args, resolve)
+    frame.Show()
+    frame.Raise()  # Windows/Linux: okno navrch (na macOS nestaci, proto bring_to_front)
     bring_to_front()
     app.MainLoop()

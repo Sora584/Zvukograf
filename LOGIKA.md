@@ -172,13 +172,9 @@ Všechny objekty jsou uložené v `chain`, aby je neuklidil garbage collector.
 | Metoda | Logika |
 |---|---|
 | `position()` | `phasor.get()/rate`; přesná 0 (první buffer ještě nezpracovaný) → `offset`; nehraje → `None` |
-| `stop()` | zastaví a **zahodí** všechny objekty (nutné kvůli restartu serveru) |
+| `stop()` | zastaví a **zahodí** všechny objekty |
 | `set_volume(v)` | změna `SigTo` bez lupnutí |
 | `set_eq(gains)` | změna `SigTo` bez lupnutí |
-
-**`default_output_id()`**: jen macOS. CoreAudio `AudioObjectGetPropertyData` s vlastností
-`dOut` (výchozí výstup), globální rozsah. Vrací ID zařízení, jinde nebo při chybě `None`.
-Knihovna se načte jednou (`_coreaudio`, `functools.cache`).
 
 ---
 
@@ -387,7 +383,7 @@ a nastaví hloubku bez prolnutí. `adapt` nedělá nic.
 
 | Vlákno | Co dělá |
 |---|---|
-| hlavní (wx) | okno, ovládání, zobrazení snímků, hlídání výstupního zařízení |
+| hlavní (wx) | okno, ovládání, zobrazení snímků |
 | `render` | `_render_loop`: počítá snímky a zapisuje video |
 | audio (pyo) | přehrávání. Pozici čte `Phasor` |
 | 4 procesy | iterace a obarvení Juliovy množiny |
@@ -399,15 +395,14 @@ a nastaví hloubku bez prolnutí. `adapt` nedělá nic.
 
 1. `Visualizer(cfg)`, `budget = frame_budget/fps`.
 2. `start_pool()` (procesy startují souběžně s audio serverem).
-3. pyo server na výchozím výstupu. Zapamatuje se `default_output_id()`.
+3. pyo server na výchozím výstupu.
 4. Tiché příznaky (1 snímek nul), stejné podíly pásem a zisky 1.
 5. Plátno, stavový řádek, panel ovládání, tlačítko schování panelu, časová stopa.
-6. Časovač 0,5 s → `follow_output_device`.
-7. `wx.CallAfter(load, sample)`: zvuk se načte až po zobrazení okna.
-8. Start vlákna `render`.
+6. `wx.CallAfter(load, sample)`: zvuk se načte až po zobrazení okna.
+7. Start vlákna `render`.
 
-`run()` vytvoří aplikaci, okno, zavolá `bring_to_front()` (macOS: aktivace aplikace přes
-Cocoa, aby okno nebylo za terminálem) a spustí smyčku událostí.
+`run()` vytvoří aplikaci, okno, zavolá `frame.Raise()` (okno navrch) a `bring_to_front()`
+(macOS: aktivace aplikace přes Cocoa, aby okno nebylo za terminálem) a spustí smyčku událostí.
 
 ### 6.3 Smyčka snímků (`_render_loop`)
 
@@ -442,7 +437,6 @@ Pro každý snímek:
 | `toggle_play()` | pauza: `pos0 = position()`, zastaví přehrávač. Přehrát: `player.play(pos0)`, `t0 = teď` |
 | `seek(sec)` | `pos0 = sec`, `t0 = teď`, přehrávač stojí. Hraje-li, spustí se znovu 120 ms po posledním pohybu posuvníku |
 | `load(path)` | s kurzorem čekání: `load_samples`, `analyze`, `estimate_tempo`. Chyba → dialog, dosavadní skladba hraje dál. Jinak pauza, výměna příznaků/tempa/délky, nový `Player` s aktuální hlasitostí a EQ, pozice 0, přepočet rychlosti podle tempa, případně znovu přehrát |
-| `follow_output_device()` | při změně ID výstupu: zastaví přehrávač, server `stop` → `shutdown` → nastaví výchozí výstup → `boot` → `start`, a pokračuje ze stejné pozice. Při chybě ohlásí ve stavovém řádku a zkusí to znovu za 0,5 s |
 | `on_close()` | zastaví časovač a vlákno (čeká ≤ 1 s), procesy, záznam, přehrávač a server |
 
 ### 6.5 Ovládání → parametry
@@ -548,6 +542,6 @@ Každý modul kromě GUI má samotest spustitelný přímo (`python src/<modul>.
 |---|---|
 | `fractal.py` | únik a trap na známých bodech, přitahující bod, předčasné ukončení nemění výsledek, `cycle` bez skoku, interpolace palety, tlumený vnitřek |
 | `generators.py` | rozměry a souměrnost Julie (i otočené, liché rozměry), `julia_extent` pro c = 0, vnitřek podle trapu, Kochova křivka a větvení želvy, spojitá vlna, růst, jas bez přetečení |
-| `audio.py` | údery syntetického signálu při 30 i 60 fps, energie (klid ≈ 0, gradace > 0,8, bez dynamiky ≈ 0,5, bez zpoždění), tempo 100/140/200 BPM, podíly pásem, `apply_eq` a `soft_limit`, rovná odezva EQ, vypnutá basa, přehrávání po restartu serveru |
+| `audio.py` | údery syntetického signálu při 30 i 60 fps, energie (klid ≈ 0, gradace > 0,8, bez dynamiky ≈ 0,5, bez zpoždění), tempo 100/140/200 BPM, podíly pásem, `apply_eq` a `soft_limit`, rovná odezva EQ, vypnutá basa |
 | `visualizer.py` | zarámování konverguje k 85 %, nezamrzne při zoomu, oddělené vyhlazování scén, hloubka podle energie, hystereze a prolnutí hloubky, refrakterní doba záblesku, adaptivní kvalita |
 | `make_demo_sample.py` (`--check`) | tóny, patterny, odmítnutí chybných vstupů, sestavení celé skladby |

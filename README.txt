@@ -52,7 +52,6 @@ S         uložit PNG do output/    R       spustit / zastavit nahrávání MP4 
 H         schovat / zobrazit panel nastavení (také tlačítko ▶/◀ u okraje panelu)
 Myš       kolečko nad obrazem = zoom, tažení = otáčení obrazu
 Časová stopa pod obrazem ukazuje pozici ve skladbě; kliknutím nebo tažením se přetáčí.
-Zvuk na macOS sám přejde na nově zvolený výstup systému (sluchátka, Bluetooth, AirPlay).
 Obraz se renderuje ve velikosti volné plochy okna (výchozí velikost: width/height z konfigurace).
 Zaškrtávátko „Podle tempa skladby“ (výchozí zapnuto) nastaví rychlost animace podle odhadnutého tempa
 (120 BPM = rychlost 1; tempo se zobrazuje i ve stavovém řádku, rychlé skladby jako psytrance

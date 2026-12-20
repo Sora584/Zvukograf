@@ -1,9 +1,4 @@
 """Nacteni zvukoveho samplu, jeho analyza (numpy FFT) a prehravani (pyo)."""
-import ctypes
-import functools
-import struct
-import sys
-
 import numpy as np
 import pyo
 
@@ -194,26 +189,6 @@ def _beat_tempo(spec, sr, n_fft, rate, lo, hi, band=(20, 250)):
     return 60 / np.median(ioi) if ioi.size >= 8 else None
 
 
-def default_output_id():
-    """ID vychoziho vystupu (macOS CoreAudio), jinde None. PortAudio zna zarizeni jen ze startu
-    serveru, proto GUI ID hlida a pri zmene (sluchatka) server restartuje. Dotaz ~20 µs."""
-    if sys.platform != "darwin":
-        return None  # ponytail: jen macOS; na Windows/Linuxu by slo hlidat pres jejich audio API
-    try:
-        # kAudioHardwarePropertyDefaultOutputDevice, globalni rozsah, hlavni prvek
-        addr = (ctypes.c_uint32 * 3)(*struct.unpack(">II", b"dOutglob"), 0)
-        dev, size = ctypes.c_uint32(), ctypes.c_uint32(4)
-        err = _coreaudio().AudioObjectGetPropertyData(1, addr, 0, None, ctypes.byref(size), ctypes.byref(dev))
-        return dev.value if err == 0 else None
-    except OSError:
-        return None
-
-
-@functools.cache
-def _coreaudio():
-    return ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
-
-
 EQ_FREQS = (250.0, 4000.0)  # deleni crossoveru = pasma analyzy
 EQ_OFF_DB = -24.0           # dolni konec posuvniku = pasmo vypnute
 EQ_KNEE, EQ_CEIL = 0.8, 1.5  # mekke omezeni: do 0,8 beze zmeny, pak plynule k 1,5
@@ -274,7 +249,6 @@ class Player:
     def play(self, offset):
         self.stop()
         self.offset = offset
-        # SigTo znovu pri kazdem play: stare z doby pred restartem serveru by davaly 0 (ticho)
         self.vol = pyo.SigTo(self.volume, time=0.05)
         self.gains = [pyo.SigTo(g, time=0.05) for g in self.eq]
         self.phasor = pyo.Phasor(freq=self.rate, phase=(offset * self.rate) % 1)
@@ -299,8 +273,6 @@ class Player:
             for obj in self.chain:
                 obj.stop()
             self.phasor.stop()
-            # uvolnit hned: pyo objekt uvolneny az po restartu serveru by odebral novy se stejnym
-            # cislem (hlasitost a EQ by daly 0 = ticho)
             self.chain, self.phasor, self.vol, self.gains = [], None, None, []
 
     def set_volume(self, v):
@@ -374,7 +346,7 @@ def _demo():
 
 
 def _demo_eq():
-    """EQ pri 0 dB nemeni spektrum, vypnute pasmo zmizi, prehravac hraje i po restartu serveru."""
+    """EQ pri 0 dB nemeni spektrum a vypnute pasmo zmizi."""
     import os
     import tempfile
     sr, dur = 44100, 2.0
@@ -402,22 +374,8 @@ def _demo_eq():
     assert np.abs(flat[band]).max() < 0.5, np.abs(flat[band]).max()
     assert nobass[(freqs > 40) & (freqs < 80)].mean() < -30
     assert abs(nobass[(freqs > 1000) & (freqs < 2000)].mean()) < 0.5
-    # restart serveru (zmena vystupu v GUI): tentyz prehravac hraje dal
-    player = Player(table, 1.0)
-    player.rate = 1 / dur
-    for _ in range(2):
-        server.shutdown()
-        server.boot()
-        path = os.path.join(tempfile.mkdtemp(), "reboot.wav")
-        server.recordOptions(dur=0.5, filename=path, fileformat=0, sampletype=3)
-        player.play(0)
-        server.start()
-        levels = [player.vol.get()] + [g.get() for g in player.gains]
-        player.stop()
-        assert np.abs(np.frombuffer(pyo.SndTable(path).getBuffer(0), np.float32)).max() > 0.05
-        assert np.allclose(levels, 1.0), levels  # hlasitost i zisky EQ ziji
     server.shutdown()
-    print("audio.py EQ OK (rovna odezva, vypnuta basa, hraje i po restartu serveru)")
+    print("audio.py EQ OK (rovna odezva, vypnuta basa)")
 
 
 if __name__ == "__main__":

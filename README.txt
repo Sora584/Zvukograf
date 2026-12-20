@@ -10,7 +10,7 @@ přes OpenCV/numpy do okna wxPython.
 Obsah balíčku
 -------------
 README.txt                 tento soubor
-requirements.txt           použité knihovny (stejné verze jako ve venv ze cvičení)
+requirements.txt           použité knihovny (stejné verze jako ve venv ze cvičení, z balíčkového serveru předmětu)
 main.py                    vstupní bod: spuštění GUI aplikace
 src/audio.py               načtení zvuku (pyo), analýza příznaků (numpy FFT), tempo, ekvalizér, přehrávač
 src/fractal.py             iterace a obarvení Juliovy množiny (numpy, běží ve 4 procesech)
@@ -32,7 +32,7 @@ Spuštění
 --------
 Python 3.13 + knihovny numpy, opencv-python, pyo, wxPython (viz requirements.txt).
 
-    python -m venv venv
+    python3.13 -m venv venv           (Windows: py -3.13 -m venv venv)
     source venv/bin/activate          (Windows: venv\Scripts\activate)
     pip install -r requirements.txt
     python main.py                    GUI s demo samplem

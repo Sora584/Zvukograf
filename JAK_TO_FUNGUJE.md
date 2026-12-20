@@ -150,7 +150,7 @@ a `fractal.py` (paměť 4 procesů klesla z ~377 MB na ~180 MB).
 ### Instalace
 
 ```bash
-python -m venv venv
+python3.13 -m venv venv           # Windows: py -3.13 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```

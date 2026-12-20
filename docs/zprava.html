@@ -215,7 +215,8 @@ zarámování i při přiblížení, refrakterní doba záblesku.</p>
 <h2>4. Návod na spuštění</h2>
 <p>Potřeba je Python 3.13 a knihovny ze cvičení (numpy, opencv-python, pyo, wxPython – verze v
 <code>requirements.txt</code>). V kořenovém adresáři balíčku:</p>
-<pre>python -m venv venv &amp;&amp; source venv/bin/activate      # Windows: venv\Scripts\activate
+<pre>python3.13 -m venv venv                                # Windows: py -3.13 -m venv venv
+source venv/bin/activate                               # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python main.py                                         # GUI s demo samplem
 python main.py --sample muj_zvuk.mp3                   # jiný sample</pre>

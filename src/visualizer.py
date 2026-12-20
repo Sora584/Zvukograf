@@ -22,7 +22,8 @@ MODES = {"julia": "Juliova množina", "lsystem": "L-systém"}
 # Vzhled Juliovy mnoziny je v |μ| silne nelinearni: 0,90–0,99 se skoro nemeni (hladky blok),
 # nad 1,0 se mnozina rozpada na dendrity, spiraly a nakonec prach. Tabulka prevadi „miru zmeny“
 # u = 0..1 na |μ| tak, aby stejny krok u dal zhruba stejnou zmenu obrazu (zmereno jednorazove
-# na hladkem poctu iteraci pres cely obeh θ: 3/4 vahy podle zmeny obrazu, 1/4 linearne v |μ|).
+# skriptem tools/calibrate_julia.py na hladkem poctu iteraci pres cely obeh θ: 3/4 vahy podle
+# zmeny obrazu, 1/4 linearne v |μ|).
 JULIA_R = (0.9, 0.95, 0.99, 1.007, 1.016, 1.025, 1.035, 1.047, 1.06)
 JULIA_U = np.linspace(0, 1, len(JULIA_R))
 

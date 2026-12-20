@@ -74,6 +74,7 @@ Zvukograf/
 ├── DEMO_NAVOD.md              podrobný návod k úpravě demo skladby
 ├── data/demo.wav              demo skladba (24 s, 120 BPM)
 ├── tools/make_demo_sample.py  syntéza demo skladby podle config/demo.json
+├── tools/calibrate_julia.py   změření tabulky JULIA_R (jednorázově, ~15 s)
 ├── output/                    sem se ukládají PNG snímky a MP4 záznamy
 ├── docs/                      zpráva, screenshoty, videonáhledy
 ├── requirements.txt           knihovny: numpy, opencv-python, pyo, wxPython
@@ -724,7 +725,7 @@ v prachu. Teď je `u` „míra změny“ 0..1:
 - `tanh` měkce omezí `u` na 0..1, takže žádný tvrdý strop,
 - pokles basy pro tvar dobíhá rychleji (τ = 0,1 s), aby tvar stíhal basovou linku.
 
-Tabulka byla změřena jednorázově, nezávisle na paletě a gammě: pro |μ| 0,90–1,06
+Tabulka byla změřena jednorázově skriptem `tools/calibrate_julia.py`, nezávisle na paletě a gammě: pro |μ| 0,90–1,06
 (krok 0,002) a 24 úhlů θ spočítá zarámovanou množinu, její hladký počet iterací n/max_iter
 (vnitřek = 1) a průměrnou změnu tohoto pole mezi sousedními |μ|. Tabulka rozdělí rozsah tak,
 aby každý krok `u` dostal stejný díl kumulativní změny (3/4 váhy) a stejný díl |μ| (1/4).

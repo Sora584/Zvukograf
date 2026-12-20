@@ -22,6 +22,7 @@ config/demo.json           popis demo skladby přímo objekty pyo (tempo, část
 config/demo_140bpm.json    ukázková varianta dema (všechny možnosti formátu)
 data/demo.wav              vlastní demo sample (24 s, 120 BPM), vytvořený skriptem níže
 tools/make_demo_sample.py  syntéza demo samplu v pyo (offline server) podle config/demo.json
+tools/calibrate_julia.py   změření tabulky JULIA_R (python tools/calibrate_julia.py, ~15 s)
 docs/zprava.pdf            závěrečná zpráva (záměr, návrh, řešení, návod, parametry)
 docs/zprava.html           zdroj zprávy (PDF z něj: Chrome → Tisk → Uložit jako PDF)
 docs/screenshot_*.png      snímky běžící aplikace (oba generátory)
